@@ -1,6 +1,6 @@
 class HomesController < ApplicationController
   def index
-    render json: current_user.homes.includes(contract: { offer: :supplier }).order(:id).map { |home| home_json(home) }
+    render json: current_user.homes.includes(:alert_rule, contract: { offer: :supplier }).order(:id).map { |home| home_json(home) }
   end
 
   def create
@@ -22,7 +22,12 @@ class HomesController < ApplicationController
   end
 
   def home_json(home)
-    { id: home.id, **home.slice(*HomeDetails::ATTRIBUTES), contract: home.contract && contract_json(home.contract) }
+    {
+      id: home.id,
+      **home.slice(*HomeDetails::ATTRIBUTES),
+      contract: home.contract && contract_json(home.contract),
+      alert_rule: home.alert_rule&.slice(:min_yearly_saving, :active)
+    }
   end
 
   def contract_json(contract)

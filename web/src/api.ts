@@ -42,7 +42,16 @@ export type Contract = {
   offer: { code: string; name: string; supplier: string } | null
 }
 
-export type SavedHome = Home & { id: number; contract: Contract | null }
+export type AlertRule = { min_yearly_saving: string; active: boolean }
+
+export type SentAlert = {
+  id: number
+  sent_at: string
+  yearly_saving: string
+  offer: { code: string; name: string; supplier: string }
+}
+
+export type SavedHome = Home & { id: number; contract: Contract | null; alert_rule: AlertRule | null }
 
 export type OfferOption = { code: string; name: string; supplier: string; indexed: boolean }
 
@@ -92,6 +101,10 @@ export const fetchHomeRanking = (id: number) => request<Ranking>('GET', `/homes/
 export const saveContract = (homeId: number, contract: ContractInput) =>
   request<void>('PUT', `/homes/${homeId}/contract`, contract)
 export const removeContract = (homeId: number) => request<void>('DELETE', `/homes/${homeId}/contract`)
+
+export const saveAlertRule = (homeId: number, rule: AlertRule) =>
+  request<void>('PUT', `/homes/${homeId}/alert_rule`, rule)
+export const fetchAlerts = (homeId: number) => request<SentAlert[]>('GET', `/homes/${homeId}/alerts`)
 
 export const fetchOffers = ({ contracted_power_kva, tariff_type }: Home) =>
   request<OfferOption[]>('GET', `/offers?${new URLSearchParams({ contracted_power_kva, tariff_type })}`)

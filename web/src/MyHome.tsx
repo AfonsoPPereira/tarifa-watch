@@ -11,6 +11,7 @@ import {
   type SavedHome,
   type YearlyCost,
 } from './api'
+import { AlertSettings } from './AlertSettings'
 import { ContractForm } from './ContractForm'
 import { ErrorMessage } from './ErrorMessage'
 import { describeHome, formatEuros } from './format'
@@ -71,12 +72,14 @@ export function MyHome({ triedHome }: { triedHome?: Home }) {
 }
 
 function HomeOffers({ home }: { home: SavedHome }) {
-  // The whole home is in the key, so a new contract or consumption asks again.
-  const ranking = useQuery({ queryKey: ['ranking', home], queryFn: () => fetchHomeRanking(home.id) })
+  // The home is in the key, so a new contract or consumption asks again. The alert
+  // rule does not change the ranking.
+  const ranking = useQuery({ queryKey: ['ranking', { ...home, alert_rule: null }], queryFn: () => fetchHomeRanking(home.id) })
 
   return (
     <>
       <CurrentContract home={home} cost={ranking.data?.current_cost} />
+      <AlertSettings home={home} />
       {ranking.isPending && <p>A calcular…</p>}
       <ErrorMessage error={ranking.error} />
       {ranking.isSuccess && (

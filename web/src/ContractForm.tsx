@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type SubmitEvent } from 'react'
 import { fetchOffers, saveContract, type ContractInput, type OfferOption, type SavedHome } from './api'
 import { ErrorMessage } from './ErrorMessage'
+import { PriceField } from './PriceField'
 
 const ENERGY_FIELDS = {
   flat: [['flat_per_kwh', 'Energia']],
@@ -102,30 +103,6 @@ export function ContractForm({ home, onDone }: Props) {
         </button>
       )}
     </form>
-  )
-}
-
-type PriceFieldProps = { name: string; label: string; unit: string; max: number; initialValue?: number }
-
-function PriceField({ name, label, unit, max, initialValue }: PriceFieldProps) {
-  return (
-    <div className="field">
-      <label htmlFor={name}>{label}</label>
-      <div className="with-unit">
-        <input
-          id={name}
-          name={name}
-          type="number"
-          inputMode="decimal"
-          step="any"
-          min="0"
-          max={max}
-          defaultValue={initialValue}
-          required
-        />
-        <span>{unit}</span>
-      </div>
-    </div>
   )
 }
 

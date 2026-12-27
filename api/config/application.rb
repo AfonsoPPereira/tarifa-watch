@@ -45,5 +45,15 @@ module TarifaWatch
 
     # Offers and prices change on Portuguese calendar days.
     config.time_zone = "Lisbon"
+
+    config.x.app_url = ENV.fetch("APP_URL", "http://localhost:5173")
+    config.x.mail_from = ENV.fetch("MAIL_FROM", "Tarifa Watch <alertas@example.com>")
+    config.action_mailer.smtp_settings = { address: ENV.fetch("SMTP_ADDRESS", "localhost"), port: ENV.fetch("SMTP_PORT", 1025).to_i }
+    if ENV["SMTP_USERNAME"].present?
+      # Credentials never travel without encryption.
+      config.action_mailer.smtp_settings.merge!(
+        user_name: ENV["SMTP_USERNAME"], password: ENV.fetch("SMTP_PASSWORD"), authentication: :plain, enable_starttls: true
+      )
+    end
   end
 end

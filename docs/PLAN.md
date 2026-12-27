@@ -104,7 +104,7 @@ Daily job -> download -> validate -> import in one transaction
 | `offer_prices` | offer_id, contracted_power_kva, tariff_type, power_per_day, energy prices, valid_from, valid_to |
 | `import_runs` | status, checksum, row counts, error, started_at, finished_at |
 | `tax_rules` | kind, value, valid_from, valid_to |
-| `alert_rules` | home_id, min_yearly_saving, frequency, active |
+| `alert_rules` | home_id (unique), min_yearly_saving, active |
 | `alerts` | home_id, offer_id, yearly_saving, sent_at |
 
 `offer_prices` is never overwritten. A price change closes the old row and opens a new one, which gives price history for free.
@@ -123,12 +123,17 @@ PUT    /api/homes/:id/contract      DELETE /api/homes/:id/contract
 GET    /api/homes/:id/ranking       top 5 with the saving over the contract
 GET    /api/ranking                 top 5, breakdown, data date (no account)
 GET    /api/offers?contracted_power_kva=&tariff_type=
-PUT    /api/homes/:id/alert_rule    PR 9
+PUT    /api/homes/:id/alert_rule    minimum saving, on or off
+GET    /api/homes/:id/alerts        last 20 alerts sent
 ```
 
 The ranking keeps the best offer of each supplier, leaves out indexed offers, and compares flat and two-period prices for two-period homes. It includes discounts for new customers and offers with joining restrictions, and flags both.
 
 A contract keeps a copy of its prices, even when picked from an offer, so later changes to the offer do not alter it. Changing the power or tariff type of a home removes the contract, because its prices no longer apply.
+
+Every home with a contract and an active rule is checked after the daily import, in a job of its own. The email announces the cheapest offer in the ranking that the home does not already have. An offer is announced again only when it saves at least EUR 10 more than in its last alert, or after the contract changes. The alert is recorded only if the mail server accepts the email; otherwise the job tries again.
+
+`alert_rules.frequency` was dropped: an offer is not announced twice, so a weekly option would only delay the news.
 
 The interface shows one home per user. `homes.name` waits for several homes, and `contracts.started_on` for a feature that uses it.
 
@@ -136,7 +141,7 @@ The interface shows one home per user. `homes.name` waits for several homes, and
 
 1. **Bad files never replace good data.** Missing columns, zero offers or absurd prices fail the run and keep the last valid import.
 2. **Imports are idempotent.** Same checksum, no work.
-3. **No alert spam.** Do not repeat an alert unless the offer changes or the saving grows by a set amount.
+3. **No alert spam.** Do not repeat an alert unless the offer changes or the saving grows by EUR 10. Each offer is compared with its own last alert, so two offers that take turns as the cheapest are announced once each.
 4. **Users see how old the data is.** The ranking always shows the import date.
 
 ## 5. Screens
@@ -181,5 +186,6 @@ Review every diff before you commit. In an interview you will be asked to explai
 - [ ] Commits use a personal email
 - [ ] ERSE contacted about reuse, source credited
 - [ ] "Estimates only, confirm with the supplier" visible in the UI
+- [ ] Email addresses confirmed before alerts are sent: today anyone can sign up with somebody else's
 - [ ] Short privacy note and account deletion, since consumption data is personal
 - [ ] Employer's rules on personal projects checked

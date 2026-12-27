@@ -1,6 +1,6 @@
 # Tarifa Watch
 
-> **Status: work in progress.** You can see the 5 cheapest offers for a home, create an account, and compare them with your current contract. Alerts do not exist yet.
+> **Status: work in progress.** You can see the 5 cheapest offers for a home, create an account, compare them with your current contract, and get an email when switching saves at least the amount you choose.
 
 Tarifa Watch will tell households in mainland Portugal **when it is worth switching electricity supplier**, instead of making them check a comparison site.
 
@@ -15,8 +15,8 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 
 | Part | Technology | Status |
 |---|---|---|
-| Web | React, TypeScript, Vite, TanStack Query | Home form, ranking, accounts and current contract, in European Portuguese |
-| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (scheduled daily in production), yearly cost calculation checked against the ERSE simulator, top 5 ranking, accounts, homes and contracts |
+| Web | React, TypeScript, Vite, TanStack Query | Home form, ranking, accounts, current contract and alert settings, in European Portuguese |
+| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (scheduled daily in production), yearly cost calculation checked against the ERSE simulator, top 5 ranking, accounts, homes and contracts, savings alerts by email |
 | Quality | RSpec, GitHub Actions | Set up |
 | Web tests | Vitest | Set up |
 
@@ -30,6 +30,7 @@ docker compose up --build
 
 - Web: http://localhost:5173
 - API health check: http://localhost:3000/health
+- Emails: http://localhost:8025. Nothing leaves your computer: [Mailpit](https://mailpit.axllent.org) catches every email
 
 Load the tax rules. Run this again after pulling changes to `api/db/seeds.rb`:
 
@@ -42,6 +43,12 @@ Import the current offers from ERSE. This contacts ERSE at most once a day; pass
 ```bash
 docker compose exec api bin/rails erse:import
 docker compose exec api bin/rails "erse:import[tmp/offers.zip]"
+```
+
+Send the savings alerts that are due. In production this happens after the daily import:
+
+```bash
+docker compose exec api bin/rails alerts:send
 ```
 
 Get the 5 cheapest offers for a home:
@@ -75,6 +82,15 @@ One container serves the web app and the API, and imports the offers every day. 
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string |
 | `SECRET_KEY_BASE` | Output of `openssl rand -hex 64` |
+
+Alerts also need a mail server. Without one the app works, but no alert is sent:
+
+| Variable | Value |
+|---|---|
+| `SMTP_ADDRESS`, `SMTP_PORT` | Mail server, usually on port 587 |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Credentials. When set, the connection must support STARTTLS |
+| `MAIL_FROM` | Sender, such as `Tarifa Watch <alerts@your-domain>` |
+| `APP_URL` | Public address of the app, for the link in the email |
 
 ```bash
 docker build -t tarifa-watch .

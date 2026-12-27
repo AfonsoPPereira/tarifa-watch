@@ -4,10 +4,13 @@ const euroFormat = new Intl.NumberFormat('pt-PT', { style: 'currency', currency:
 const numberFormat = new Intl.NumberFormat('pt-PT')
 // The API sends dates without a time. UTC keeps them on the same day everywhere.
 const dateFormat = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'long', timeZone: 'UTC' })
+const dayFormat = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'long' })
 
 export const formatEuros = (amount: string | number) => euroFormat.format(Number(amount))
 export const formatNumber = (value: string | number) => numberFormat.format(Number(value))
 export const formatDate = (isoDate: string) => dateFormat.format(new Date(isoDate))
+// For moments, which fall on a day of the reader's own time zone.
+export const formatDay = (isoTime: string) => dayFormat.format(new Date(isoTime))
 
 // For example "6,9 kVA e 5000 kWh por ano".
 export function describeHome(home: Home) {

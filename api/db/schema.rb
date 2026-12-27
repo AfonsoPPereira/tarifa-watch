@@ -10,9 +10,29 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "alert_rules", force: :cascade do |t|
+    t.bigint "home_id", null: false
+    t.decimal "min_yearly_saving", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["home_id"], name: "index_alert_rules_on_home_id", unique: true
+  end
+
+  create_table "alerts", force: :cascade do |t|
+    t.bigint "home_id", null: false
+    t.bigint "offer_id", null: false
+    t.decimal "yearly_saving", null: false
+    t.datetime "sent_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["home_id"], name: "index_alerts_on_home_id"
+    t.index ["offer_id"], name: "index_alerts_on_offer_id"
+  end
 
   create_table "contracts", force: :cascade do |t|
     t.bigint "home_id", null: false
@@ -281,6 +301,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "alert_rules", "homes", on_delete: :cascade
+  add_foreign_key "alerts", "homes", on_delete: :cascade
+  add_foreign_key "alerts", "offers"
   add_foreign_key "contracts", "homes", on_delete: :cascade
   add_foreign_key "contracts", "offers"
   add_foreign_key "homes", "users", on_delete: :cascade

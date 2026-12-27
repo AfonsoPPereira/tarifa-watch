@@ -14,6 +14,8 @@ Rails.application.routes.draw do
     resource :session, only: [ :show, :create, :destroy ]
     resources :homes, only: [ :index, :create, :update ] do
       resource :contract, only: [ :update, :destroy ]
+      resource :alert_rule, only: :update
+      resources :alerts, only: :index
       get "ranking" => "rankings#show"
     end
   end

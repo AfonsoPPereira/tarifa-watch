@@ -1,0 +1,23 @@
+Encontrámos uma oferta de eletricidade mais barata do que o seu contrato atual.
+
+<%= @offer.supplier.name %>: <%= @offer.name %>
+Tarifa: <%= @entry.tariff_type == "flat" ? "simples" : "bi-horária" %>
+
+Contrato atual: <%= euros(@current_cost.total) %> por ano
+Esta oferta: <%= euros(@entry.cost.total) %> por ano
+Poupança: <%= euros(@alert.yearly_saving) %> por ano
+
+<% if @offer.new_customer_discount -%>
+Inclui um desconto só para novos clientes.
+<% end -%>
+<% if @offer.restricted -%>
+Esta oferta tem condições de adesão. Confirme se as cumpre.
+<% end -%>
+<% if @offer.ends_on -%>
+Pode aderir até <%= @offer.ends_on.strftime("%d/%m/%Y") %>.
+<% end -%>
+Os valores são estimativas com IVA, com dados da ERSE<%= " de #{@data_date.strftime("%d/%m/%Y")}" if @data_date %>. Confirme as condições com o comercializador antes de mudar.
+
+Ver as ofertas: <%= Rails.configuration.x.app_url %>
+
+Recebeu este email porque pediu para ser avisado de poupanças a partir de <%= euros(@alert.home.alert_rule.min_yearly_saving) %> por ano. Pode desligar os avisos na página da sua casa.

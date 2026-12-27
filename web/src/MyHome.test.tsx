@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { Contract, SavedHome } from './api'
+import type { AlertRule, Contract, SavedHome } from './api'
 import { fakeApi, noContent, offer, rejected } from './test-api'
 import { renderApp, text } from './test-render'
 
@@ -20,6 +20,7 @@ const home: SavedHome = {
   tariff_type: 'flat',
   yearly_kwh: '5000.0',
   contract: null,
+  alert_rule: null,
 }
 
 // An account whose saved home changes like in the real API.
@@ -45,6 +46,11 @@ function account({ saved, loggedIn = true }: { saved?: SavedHome; loggedIn?: boo
       current = { ...current!, contract: null }
       return noContent()
     },
+    'PUT /homes/7/alert_rule': (body) => {
+      current = { ...current!, alert_rule: body as unknown as AlertRule }
+      return noContent()
+    },
+    'GET /homes/7/alerts': () => Response.json([]),
     'GET /homes/7/ranking': () =>
       Response.json({
         data_date: '2026-12-27',
@@ -206,4 +212,48 @@ it('goes back to the public page when the session has expired', async () => {
   renderApp()
 
   expect(await screen.findByRole('button', { name: 'Ver as 5 mais baratas' })).toBeInTheDocument()
+})
+
+it('turns alerts on with a minimum saving, without ranking again', async () => {
+  const api = account({ saved: { ...home, contract } })
+  const user = renderApp()
+
+  const amount = await screen.findByLabelText('Avisar quando puder poupar pelo menos')
+  await screen.findByText(/^Poupa /)
+  await user.clear(amount)
+  await user.type(amount, '80')
+  await user.click(screen.getByLabelText('Receber avisos por email'))
+  await user.click(screen.getByRole('button', { name: 'Guardar avisos' }))
+
+  expect(await screen.findByText('Guardado.')).toBeInTheDocument()
+  expect(api.sentTo('PUT /homes/7/alert_rule')[0].body).toEqual({ min_yearly_saving: '80', active: true })
+  await waitFor(() => expect(api.sentTo('GET /homes')).toHaveLength(2))
+  expect(api.sentTo('GET /homes/7/ranking')).toHaveLength(1)
+})
+
+it('explains a rejected minimum saving', async () => {
+  account({ saved: { ...home, contract } }).routes['PUT /homes/7/alert_rule'] = () => rejected('min_yearly_saving')
+  const user = renderApp()
+
+  await user.click(await screen.findByRole('button', { name: 'Guardar avisos' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indique um valor acima de 0 €')
+})
+
+it('lists the alerts sent, and asks for a contract before offering more', async () => {
+  account({ saved: home }).routes['GET /homes/7/alerts'] = () =>
+    Response.json([
+      {
+        id: 1,
+        sent_at: '2026-12-20T09:00:00.000+00:00',
+        yearly_saving: '120.5',
+        offer: { code: 'ACME_01', name: 'Luz Simples', supplier: 'Acme' },
+      },
+    ])
+  renderApp()
+
+  const item = (await screen.findByText(/20 de dezembro de 2026/)).closest('li')!
+  expect(text(item)).toContain('Acme, Luz Simples. Poupança de 120,50 € por ano.')
+  expect(screen.getByText(/Indique primeiro o contrato atual/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Guardar avisos' })).not.toBeInTheDocument()
 })

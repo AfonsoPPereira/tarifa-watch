@@ -3,6 +3,11 @@ class Home < ApplicationRecord
 
   belongs_to :user
   has_one :contract, dependent: :destroy
+  has_one :alert_rule, dependent: :destroy
+  has_many :alerts, dependent: :delete_all
+
+  # Without a contract there is nothing to compare offers with.
+  scope :with_alerts, -> { joins(:contract, :alert_rule).merge(AlertRule.active) }
 
   before_validation :clear_unused_consumption
   # The contract's prices are for one power and one tariff type.
