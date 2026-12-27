@@ -1,6 +1,6 @@
 # Tarifa Watch
 
-> **Status: work in progress.** You can describe a home and see its 5 cheapest offers. Accounts and alerts do not exist yet.
+> **Status: work in progress.** You can see the 5 cheapest offers for a home, create an account, and compare them with your current contract. Alerts do not exist yet.
 
 Tarifa Watch will tell households in mainland Portugal **when it is worth switching electricity supplier**, instead of making them check a comparison site.
 
@@ -15,8 +15,8 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 
 | Part | Technology | Status |
 |---|---|---|
-| Web | React, TypeScript, Vite, TanStack Query | Home form and ranking screen, in European Portuguese |
-| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (scheduled daily in production), yearly cost calculation checked against the ERSE simulator, top 5 ranking endpoint |
+| Web | React, TypeScript, Vite, TanStack Query | Home form, ranking, accounts and current contract, in European Portuguese |
+| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (scheduled daily in production), yearly cost calculation checked against the ERSE simulator, top 5 ranking, accounts, homes and contracts |
 | Quality | RSpec, GitHub Actions | Set up |
 | Web tests | Vitest | Set up |
 

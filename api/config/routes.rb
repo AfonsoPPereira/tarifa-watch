@@ -8,5 +8,13 @@ Rails.application.routes.draw do
   # The same path in development and production, where Rails also serves the web app.
   scope "/api" do
     get "ranking" => "rankings#show"
+    get "offers" => "offers#index"
+
+    resource :user, only: :create
+    resource :session, only: [ :show, :create, :destroy ]
+    resources :homes, only: [ :index, :create, :update ] do
+      resource :contract, only: [ :update, :destroy ]
+      get "ranking" => "rankings#show"
+    end
   end
 end

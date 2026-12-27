@@ -70,9 +70,32 @@ header {
   font-weight: 700;
 }
 
-.home-form {
+.top,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+main {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Lets long names shrink instead of widening the page. */
+main > *,
+.form > * {
+  min-width: 0;
+}
+
+.form {
   display: grid;
   gap: 1.25rem;
+}
+
+.panel {
   padding: 1.25rem;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -106,12 +129,13 @@ legend {
   font-size: 0.9rem;
 }
 
-.home-form > .help {
+.field + .help,
+.field-pair + .help {
   margin-top: -0.875rem;
 }
 
 select,
-input[type='number'],
+input:not([type='radio']),
 button {
   width: 100%;
   min-height: 3rem;
@@ -121,7 +145,7 @@ button {
 }
 
 select,
-input[type='number'] {
+input:not([type='radio']) {
   color: inherit;
   background: var(--page);
   border: 1px solid var(--control);
@@ -170,19 +194,45 @@ button {
   cursor: pointer;
 }
 
+button.link {
+  width: auto;
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--accent);
+  background: none;
+  text-decoration: underline;
+}
+
 button:disabled {
   opacity: 0.7;
   cursor: wait;
 }
 
+.panel > h2 + p {
+  margin-top: 0.375rem;
+}
+
+.panel > p + .form {
+  margin-top: 1.25rem;
+}
+
+.notice {
+  color: var(--warning);
+}
+
+.saving {
+  margin-top: 0.5rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .error {
-  margin-top: 1rem;
   color: var(--error);
   font-weight: 600;
 }
 
 .results {
-  margin-top: 2rem;
+  margin-top: 1rem;
 }
 
 .results h2 {

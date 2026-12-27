@@ -4,10 +4,17 @@ import { formatNumber } from './format'
 
 const POWERS = ['1.15', '2.3', '3.45', '4.6', '5.75', '6.9', '10.35', '13.8', '17.25', '20.7']
 
-type Props = { onSubmit: (home: Home) => void; isPending: boolean }
+type Props = {
+  onSubmit: (home: Home) => void
+  isPending: boolean
+  submitLabel: string
+  initialHome?: Home
+}
 
-export function HomeForm({ onSubmit, isPending }: Props) {
-  const [tariffType, setTariffType] = useState<Home['tariff_type']>('flat')
+export function HomeForm({ onSubmit, isPending, submitLabel, initialHome }: Props) {
+  const [tariffType, setTariffType] = useState<Home['tariff_type']>(initialHome?.tariff_type ?? 'flat')
+  const flat = initialHome?.tariff_type === 'flat' ? initialHome : undefined
+  const twoPeriod = initialHome?.tariff_type === 'two_period' ? initialHome : undefined
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -16,10 +23,15 @@ export function HomeForm({ onSubmit, isPending }: Props) {
   }
 
   return (
-    <form className="home-form" onSubmit={handleSubmit}>
+    <form className="panel form" onSubmit={handleSubmit}>
       <div className="field">
         <label htmlFor="power">Potência contratada</label>
-        <select id="power" name="contracted_power_kva" defaultValue="6.9" aria-describedby="power-help">
+        <select
+          id="power"
+          name="contracted_power_kva"
+          defaultValue={initialHome?.contracted_power_kva ?? '6.9'}
+          aria-describedby="power-help"
+        >
           {POWERS.map((power) => (
             <option key={power} value={power}>
               {formatNumber(power)} kVA
@@ -58,11 +70,19 @@ export function HomeForm({ onSubmit, isPending }: Props) {
       </fieldset>
 
       {tariffType === 'flat' ? (
-        <ConsumptionField key="flat" name="yearly_kwh" label="Consumo por ano" />
+        <ConsumptionField key="flat" name="yearly_kwh" label="Consumo por ano" initialValue={flat?.yearly_kwh} />
       ) : (
         <div className="field-pair" key="two_period">
-          <ConsumptionField name="yearly_kwh_peak" label="Fora de vazio, por ano" />
-          <ConsumptionField name="yearly_kwh_off_peak" label="Vazio, por ano" />
+          <ConsumptionField
+            name="yearly_kwh_peak"
+            label="Fora de vazio, por ano"
+            initialValue={twoPeriod?.yearly_kwh_peak}
+          />
+          <ConsumptionField
+            name="yearly_kwh_off_peak"
+            label="Vazio, por ano"
+            initialValue={twoPeriod?.yearly_kwh_off_peak}
+          />
         </div>
       )}
       <p id="consumption-help" className="help">
@@ -70,13 +90,15 @@ export function HomeForm({ onSubmit, isPending }: Props) {
       </p>
 
       <button type="submit" disabled={isPending}>
-        {isPending ? 'A calcular…' : 'Ver as 5 mais baratas'}
+        {isPending ? 'Um momento…' : submitLabel}
       </button>
     </form>
   )
 }
 
-function ConsumptionField({ name, label }: { name: string; label: string }) {
+type ConsumptionFieldProps = { name: string; label: string; initialValue?: string }
+
+function ConsumptionField({ name, label, initialValue }: ConsumptionFieldProps) {
   return (
     <div className="field">
       <label htmlFor={name}>{label}</label>
@@ -89,6 +111,8 @@ function ConsumptionField({ name, label }: { name: string; label: string }) {
           min="0"
           max="100000"
           required
+          // Number() turns the API's "5000.0" into 5000.
+          defaultValue={initialValue && Number(initialValue)}
           aria-describedby="consumption-help"
         />
         <span>kWh</span>

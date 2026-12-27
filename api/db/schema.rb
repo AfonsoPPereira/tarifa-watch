@@ -10,9 +10,39 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "contracts", force: :cascade do |t|
+    t.bigint "home_id", null: false
+    t.bigint "offer_id", comment: "Null when the prices were typed in"
+    t.decimal "power_per_day", null: false
+    t.decimal "flat_per_kwh"
+    t.decimal "peak_per_kwh"
+    t.decimal "off_peak_per_kwh"
+    t.decimal "mandatory_services_per_year", default: "0.0", null: false
+    t.decimal "discount_per_year", default: "0.0", null: false
+    t.decimal "power_discount", default: "0.0", null: false
+    t.decimal "energy_discount", default: "0.0", null: false
+    t.decimal "discount_per_kwh", default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["home_id"], name: "index_contracts_on_home_id", unique: true
+    t.index ["offer_id"], name: "index_contracts_on_offer_id"
+  end
+
+  create_table "homes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.decimal "contracted_power_kva", null: false
+    t.string "tariff_type", null: false
+    t.decimal "yearly_kwh"
+    t.decimal "yearly_kwh_peak"
+    t.decimal "yearly_kwh_off_peak"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_homes_on_user_id"
+  end
 
   create_table "import_runs", force: :cascade do |t|
     t.string "status", null: false
@@ -65,6 +95,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
     t.text "restrictions", comment: "Who can join, in the supplier's words. Can be null when restricted"
     t.index ["external_code"], name: "index_offers_on_external_code", unique: true
     t.index ["supplier_id"], name: "index_offers_on_supplier_id"
+  end
+
+  create_table "sessions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
   create_table "solid_queue_batch_executions", force: :cascade do |t|
@@ -236,8 +273,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
     t.check_constraint "valid_to > valid_from", name: "tax_rules_valid_period"
   end
 
+  create_table "users", force: :cascade do |t|
+    t.string "email", null: false
+    t.string "password_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_users_on_email", unique: true
+  end
+
+  add_foreign_key "contracts", "homes", on_delete: :cascade
+  add_foreign_key "contracts", "offers"
+  add_foreign_key "homes", "users", on_delete: :cascade
   add_foreign_key "offer_prices", "offers"
   add_foreign_key "offers", "suppliers"
+  add_foreign_key "sessions", "users", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

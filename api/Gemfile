@@ -6,6 +6,8 @@ gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 gem "pg", "~> 1.1"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
+# Password hashing for has_secure_password
+gem "bcrypt", "~> 3.1"
 # Runs jobs and the import schedule from PostgreSQL
 gem "solid_queue", "~> 1.7"
 # Read the ERSE offers file

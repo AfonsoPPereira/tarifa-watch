@@ -65,6 +65,9 @@ Rails.application.configure do
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
+  # Only counts login attempts, and the app runs in one process.
+  config.cache_store = :memory_store
+
   config.active_job.queue_adapter = :solid_queue
   # import_runs already keeps the history of the imports.
   config.solid_queue.preserve_finished_jobs = false

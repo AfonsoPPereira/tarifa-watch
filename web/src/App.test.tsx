@@ -1,89 +1,47 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
 import type { RankedOffer } from './api'
-import App from './App'
+import { fakeApi, offer, rejected } from './test-api'
+import { renderApp, text } from './test-render'
 
-const fetchMock = vi.fn<typeof fetch>()
+afterEach(() => vi.unstubAllGlobals())
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', fetchMock)
-})
+const answerWith = (...offers: RankedOffer[]) =>
+  fakeApi({ 'GET /ranking': () => Response.json({ data_date: '2026-12-27', current_cost: null, offers }) })
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-  fetchMock.mockReset()
-})
+const submit = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Ver as 5 mais baratas' }))
 
-const offer: RankedOffer = {
-  code: 'ACME_01',
-  name: 'Luz Simples',
-  supplier: 'Acme',
-  tariff_type: 'flat',
-  ends_on: null,
-  new_customer_discount: false,
-  restricted: false,
-  restrictions: null,
-  yearly_cost: {
-    total: '1016.94',
-    energy: '820.0',
-    power: '158.23',
-    taxes: '38.71',
-    mandatory_services: '0.0',
-    discounts: '0.0',
-  },
-}
-
-function answerWith(...offers: RankedOffer[]) {
-  fetchMock.mockImplementation(async () => Response.json({ data_date: '2026-12-27', offers }))
-}
-
-function renderApp() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <App />
-    </QueryClientProvider>,
-  )
-  return userEvent.setup()
-}
-
-async function submitFlatHome(user: ReturnType<typeof userEvent.setup>) {
+async function submitFlatHome(user: UserEvent) {
   await user.type(screen.getByLabelText('Consumo por ano'), '5000')
-  await user.click(screen.getByRole('button'))
+  await submit(user)
 }
 
-function requestedParams() {
-  const url = new URL(String(fetchMock.mock.lastCall?.[0]), 'http://localhost')
-  expect(url.pathname).toBe('/api/ranking')
-  return Object.fromEntries(url.searchParams)
-}
-
-// Intl separates the amount and the euro sign with a non-breaking space.
-const text = (element: HTMLElement) => element.textContent.replace(/\u00a0/g, ' ')
+const requestedParams = (api: ReturnType<typeof fakeApi>) =>
+  Object.fromEntries(api.sentTo('GET /ranking').at(-1)!.url.searchParams)
 
 it('asks for the ranking of a flat-tariff home', async () => {
-  answerWith(offer)
+  const api = answerWith(offer)
   const user = renderApp()
 
   await user.selectOptions(screen.getByLabelText('Potência contratada'), '3,45 kVA')
   await submitFlatHome(user)
 
   await screen.findByText('Acme')
-  expect(requestedParams()).toEqual({ contracted_power_kva: '3.45', tariff_type: 'flat', yearly_kwh: '5000' })
+  expect(requestedParams(api)).toEqual({ contracted_power_kva: '3.45', tariff_type: 'flat', yearly_kwh: '5000' })
 })
 
 it('asks for both consumptions of a two-period home', async () => {
-  answerWith(offer)
+  const api = answerWith(offer)
   const user = renderApp()
 
   await user.click(screen.getByLabelText('Bi-horária'))
   await user.type(screen.getByLabelText('Fora de vazio, por ano'), '3000')
   await user.type(screen.getByLabelText('Vazio, por ano'), '2000')
-  await user.click(screen.getByRole('button'))
+  await submit(user)
 
   await screen.findByText('Acme')
-  expect(requestedParams()).toEqual({
+  expect(requestedParams(api)).toEqual({
     contracted_power_kva: '6.9',
     tariff_type: 'two_period',
     yearly_kwh_peak: '3000',
@@ -92,11 +50,12 @@ it('asks for both consumptions of a two-period home', async () => {
 })
 
 it('does not send the form without consumption', async () => {
+  const api = answerWith(offer)
   const user = renderApp()
 
-  await user.click(screen.getByRole('button'))
+  await submit(user)
 
-  expect(fetchMock).not.toHaveBeenCalled()
+  expect(api.sentTo('GET /ranking')).toEqual([])
 })
 
 it('shows the offers in order, with costs and data date, and moves focus to them', async () => {
@@ -142,22 +101,22 @@ it('says so when there are no offers', async () => {
 it.each([
   [422, 'Confirme a potência e o consumo'],
   [503, 'Ainda não temos ofertas carregadas'],
-  [500, 'Não foi possível calcular agora'],
+  [500, 'Não foi possível concluir o pedido'],
 ])('explains a %i answer', async (status, message) => {
-  fetchMock.mockResolvedValue(new Response(null, { status }))
+  fakeApi({ 'GET /ranking': () => (status === 422 ? rejected('yearly_kwh') : new Response(null, { status })) })
   await submitFlatHome(renderApp())
 
   expect(await screen.findByRole('alert')).toHaveTextContent(message)
 })
 
 it('recovers from a lost connection when the form is sent again', async () => {
-  fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  fakeApi({ 'GET /ranking': () => Promise.reject(new TypeError('Failed to fetch')) })
   const user = renderApp()
   await submitFlatHome(user)
   expect(await screen.findByRole('alert')).toBeInTheDocument()
 
   answerWith(offer)
-  await user.click(screen.getByRole('button'))
+  await submit(user)
 
   expect(await screen.findByText('Acme')).toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()

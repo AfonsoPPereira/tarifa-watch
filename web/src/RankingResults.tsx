@@ -1,34 +1,44 @@
 import { useEffect, useRef } from 'react'
 import type { Home, RankedOffer, Ranking, YearlyCost } from './api'
-import { formatDate, formatEuros, formatNumber } from './format'
+import { describeHome, formatDate, formatEuros } from './format'
 
 const TARIFF_NAMES = { flat: 'Tarifa simples', two_period: 'Tarifa bi-horária' }
 
-export function RankingResults({ ranking, home }: { ranking: Ranking; home: Home }) {
+type Props = {
+  ranking: Ranking
+  home: Home
+  currentOfferCode?: string
+  // Set when the results answer a form the user has just sent.
+  takesFocus?: boolean
+}
+
+export function RankingResults({ ranking, home, currentOfferCode, takesFocus = false }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
 
   // On a phone the results start below the screen. Focus scrolls to them and
   // makes screen readers announce them.
-  useEffect(() => heading.current?.focus(), [ranking])
+  useEffect(() => {
+    if (takesFocus) heading.current?.focus()
+  }, [ranking, takesFocus])
 
   return (
     <section className="results" aria-labelledby="results-title">
       <h2 id="results-title" ref={heading} tabIndex={-1}>
         {ranking.offers.length > 0 ? 'As ofertas mais baratas' : 'Não encontrámos ofertas para esta casa'}
       </h2>
-      <p className="summary">{describeHome(home)}</p>
+      <p className="summary">Para {describeHome(home)}.</p>
       <p className="summary">Dados da ERSE verificados a {formatDate(ranking.data_date)}.</p>
 
-      <ol className="offers">
+      <ol className="offers" aria-labelledby="results-title">
         {ranking.offers.map((offer) => (
-          <OfferCard key={offer.code} offer={offer} />
+          <OfferCard key={offer.code} offer={offer} isCurrent={offer.code === currentOfferCode} />
         ))}
       </ol>
     </section>
   )
 }
 
-function OfferCard({ offer }: { offer: RankedOffer }) {
+function OfferCard({ offer, isCurrent }: { offer: RankedOffer; isCurrent: boolean }) {
   const { total } = offer.yearly_cost
 
   return (
@@ -43,6 +53,9 @@ function OfferCard({ offer }: { offer: RankedOffer }) {
           <small>cerca de {formatEuros(Number(total) / 12)} por mês</small>
         </p>
       </div>
+
+      {isCurrent && <p className="saving">É a oferta do seu contrato atual.</p>}
+      {!isCurrent && offer.yearly_saving && <Saving amount={Number(offer.yearly_saving)} />}
 
       <ul className="conditions">
         <li>{TARIFF_NAMES[offer.tariff_type]}</li>
@@ -61,6 +74,12 @@ function OfferCard({ offer }: { offer: RankedOffer }) {
       </details>
     </li>
   )
+}
+
+function Saving({ amount }: { amount: number }) {
+  if (amount <= 0) return <p>Não poupa em relação ao seu contrato.</p>
+
+  return <p className="saving">Poupa {formatEuros(amount)} por ano</p>
 }
 
 function CostBreakdown({ cost }: { cost: YearlyCost }) {
@@ -88,13 +107,4 @@ function CostBreakdown({ cost }: { cost: YearlyCost }) {
       </div>
     </dl>
   )
-}
-
-function describeHome(home: Home) {
-  const consumption =
-    home.tariff_type === 'flat'
-      ? `${formatNumber(home.yearly_kwh)} kWh por ano`
-      : `${formatNumber(home.yearly_kwh_peak)} kWh fora de vazio e ${formatNumber(home.yearly_kwh_off_peak)} kWh em vazio por ano`
-
-  return `Para ${formatNumber(home.contracted_power_kva)} kVA e ${consumption}.`
 }

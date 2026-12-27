@@ -96,8 +96,9 @@ Daily job -> download -> validate -> import in one transaction
 | Table | Main columns |
 |---|---|
 | `users` | email, password_digest |
-| `homes` | user_id, name, contracted_power_kva, tariff_type, yearly_kwh_peak, yearly_kwh_off_peak |
-| `contracts` | home_id, offer_id (optional), manual prices, started_on |
+| `sessions` | user_id |
+| `homes` | user_id, contracted_power_kva, tariff_type, yearly_kwh, yearly_kwh_peak, yearly_kwh_off_peak |
+| `contracts` | home_id (unique), offer_id (optional), prices, mandatory services, discounts |
 | `suppliers` | code, name |
 | `offers` | supplier_id, external_code (unique), name, indexed, new_customer_discount, starts_on, ends_on, mandatory services, discounts |
 | `offer_prices` | offer_id, contracted_power_kva, tariff_type, power_per_day, energy prices, valid_from, valid_to |
@@ -115,16 +116,21 @@ Only electricity offers open to households are stored: 288 of the 868 offers on 
 ### Endpoints
 
 ```
-POST   /session                     DELETE /session
-GET    /homes                       POST   /homes          PATCH /homes/:id
-PUT    /homes/:id/contract
+POST   /api/user                    sign up
+GET    /api/session                 POST   /api/session    DELETE /api/session
+GET    /api/homes                   POST   /api/homes      PATCH  /api/homes/:id
+PUT    /api/homes/:id/contract      DELETE /api/homes/:id/contract
+GET    /api/homes/:id/ranking       top 5 with the saving over the contract
 GET    /api/ranking                 top 5, breakdown, data date (no account)
-GET    /homes/:id/ranking           the same for a saved home
-PUT    /homes/:id/alert_rule
-GET    /offers?power=&tariff_type=
+GET    /api/offers?contracted_power_kva=&tariff_type=
+PUT    /api/homes/:id/alert_rule    PR 9
 ```
 
 The ranking keeps the best offer of each supplier, leaves out indexed offers, and compares flat and two-period prices for two-period homes. It includes discounts for new customers and offers with joining restrictions, and flags both.
+
+A contract keeps a copy of its prices, even when picked from an offer, so later changes to the offer do not alter it. Changing the power or tariff type of a home removes the contract, because its prices no longer apply.
+
+The interface shows one home per user. `homes.name` waits for several homes, and `contracts.started_on` for a feature that uses it.
 
 ### Decisions worth explaining in the README
 

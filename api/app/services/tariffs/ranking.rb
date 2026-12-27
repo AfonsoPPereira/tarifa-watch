@@ -40,13 +40,7 @@ module Tariffs
       yearly_kwh = @consumption.fetch(price.tariff_type)
       cost = YearlyCost.call(
         profile: Profile.new(contracted_power_kva: @contracted_power_kva, yearly_kwh:),
-        price: Price.new(
-          power_per_day: price.power_per_day,
-          energy_per_kwh: yearly_kwh.to_h { |period, _| [ period, price.public_send("#{period}_per_kwh") ] },
-          **price.offer.slice(
-            :mandatory_services_per_year, :discount_per_year, :power_discount, :energy_discount, :discount_per_kwh
-          ).symbolize_keys
-        ),
+        price: Price.from(price, price.offer, periods: yearly_kwh.keys),
         rules: @rules
       )
       Entry.new(offer: price.offer, tariff_type: price.tariff_type, cost:)

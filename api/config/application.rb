@@ -40,6 +40,8 @@ module TarifaWatch
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+    # API mode leaves cookies out. The login session needs them.
+    config.middleware.use ActionDispatch::Cookies
 
     # Offers and prices change on Portuguese calendar days.
     config.time_zone = "Lisbon"

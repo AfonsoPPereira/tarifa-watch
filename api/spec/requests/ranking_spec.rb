@@ -48,13 +48,15 @@ RSpec.describe "GET /api/ranking", type: :request do
 
     expect(ranking).to eq(
       "data_date" => "2026-12-26",
+      "current_cost" => nil,
       "offers" => [ {
         "code" => "ACME_01", "name" => "Offer ACME_01", "supplier" => "Acme", "tariff_type" => "flat",
         "ends_on" => "2026-12-31", "new_customer_discount" => true, "restricted" => true, "restrictions" => "Para sócios",
         "yearly_cost" => {
           "total" => "511.4", # 318 + 134.69 + 38.71 + 50 - 30
           "energy" => "318.0", "power" => "134.69", "taxes" => "38.71", "mandatory_services" => "50.0", "discounts" => "30.0"
-        }
+        },
+        "yearly_saving" => nil
       } ]
     )
   end

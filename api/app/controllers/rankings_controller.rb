@@ -1,8 +1,12 @@
-# Amounts are JSON strings, so that clients do not read them as floats.
+# The ranking of a saved home, or of one described in the request, which needs no
+# account. Amounts are JSON strings, so that clients do not read them as floats.
 class RankingsController < ApplicationController
+  allow_anonymous unless: -> { params.key?(:home_id) }
+
   def show
-    home = HomeProfile.new(home_params)
-    return render json: { errors: home.errors }, status: :unprocessable_content if home.invalid?
+    saved_home = current_user.homes.find(params[:home_id]) if params.key?(:home_id)
+    home = saved_home || HomeProfile.new(params.permit(*HomeDetails::ATTRIBUTES))
+    return render_errors(home) if home.invalid?
 
     data_date = ImportRun.data_date
     return render json: { error: "no offers imported yet" }, status: :service_unavailable unless data_date
@@ -10,16 +14,17 @@ class RankingsController < ApplicationController
     entries = Tariffs::Ranking.call(
       contracted_power_kva: home.contracted_power_kva, yearly_kwh: home.consumption, date: Date.current
     )
-    render json: { data_date:, offers: entries.map { |entry| offer_json(entry) } }
+    current_cost = saved_home&.contract&.yearly_cost(date: Date.current)
+    render json: {
+      data_date:,
+      current_cost: current_cost && cost_json(current_cost),
+      offers: entries.map { |entry| offer_json(entry, current_cost) }
+    }
   end
 
   private
 
-  def home_params
-    params.permit(*HomeProfile.attribute_names)
-  end
-
-  def offer_json(entry)
+  def offer_json(entry, current_cost)
     offer = entry.offer
     {
       code: offer.external_code,
@@ -30,7 +35,10 @@ class RankingsController < ApplicationController
       new_customer_discount: offer.new_customer_discount,
       restricted: offer.restricted,
       restrictions: offer.restrictions,
-      yearly_cost: { total: entry.cost.total, **entry.cost.to_h }
+      yearly_cost: cost_json(entry.cost),
+      yearly_saving: current_cost && current_cost.total - entry.cost.total
     }
   end
+
+  def cost_json(cost) = { total: cost.total, **cost.to_h }
 end
