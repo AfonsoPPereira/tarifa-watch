@@ -6,6 +6,9 @@ gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 gem "pg", "~> 1.1"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
+# Read the ERSE offers file
+gem "csv", "~> 3.3"
+gem "rubyzip", "~> 3.0", require: "zip"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 # gem "jbuilder"
 
@@ -32,4 +35,9 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+end
+
+group :test do
+  # Blocks real HTTP calls, so specs can never reach ERSE
+  gem "webmock", "~> 3.0"
 end

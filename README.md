@@ -16,7 +16,7 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 | Part | Technology | Status |
 |---|---|---|
 | Web | React, TypeScript, Vite | Scaffolded |
-| API | Ruby on Rails, PostgreSQL | Scaffolded, health check only |
+| API | Ruby on Rails, PostgreSQL | Health check, ERSE file download and parsing (not scheduled or stored yet) |
 | Quality | RSpec, GitHub Actions | Set up |
 | Web tests | Vitest | Planned |
 

@@ -25,12 +25,20 @@ ERSE, the Portuguese energy regulator, publishes its offers as CSV.
 - Simulator manual, June 2026: https://www.erse.pt/media/5cen41xv/manual-simulador_jun26.pdf
 - VAT on electricity bills: https://www.erse.pt/media/tcsfm4n2/ersexplica_iva-fatura_2025.pdf
 
-Format as reported by another open-source project (https://github.com/wondermoney/wondermoney/issues/545). **Check it against a real download in PR 2:**
+Format, checked against the file published on 27 December 2026 (868 offers, 16,122 price rows):
 
-- The current zip path is the `csvPath` value in `https://simuladorprecos.erse.pt/config/Settings.json`.
+- The current zip path is the `csvPath` value in `https://simuladorprecos.erse.pt/config/Settings.json`. It contains spaces.
 - The zip holds `CondComerciais.csv` (conditions) and `Precos_ELEGN.csv` (prices), linked by `COD_Proposta`.
-- UTF-8 with BOM, `;` separator, decimal comma, backslashes in the zip's internal paths.
-- Offers have start and end dates. An empty end date means open-ended.
+- UTF-8 with BOM, CRLF, `;` separator, decimal comma, backslashes in the zip's internal paths.
+- Fields are not quoted. Quotation marks are plain text, so standard CSV parsing fails.
+- Small numbers can use scientific notation (`2E-05`).
+- Offers have start and end dates. An empty end date means open-ended. The start date can be empty too.
+- The energy columns change meaning with the tariff type: the first is flat, peak or "fora de vazio".
+- One price row can hold electricity and gas prices side by side. `Escalao` is the gas tier and says nothing about electricity.
+- Some price rows are zero or empty: the supplier does not sell that combination. Read as real prices, zeros would top the ranking.
+- Regulated gas prices (`CUR...`) have no matching offer.
+- `FiltroNovosClientes` says that the **discount** is only for new customers, not that the offer is.
+- Suppliers appear only as a code (`EDPC`, `END`). There is no display name.
 
 **Open question:** no reuse terms were found. Email ERSE before the public launch, credit the source in the UI, and download at most once a day.
 
@@ -85,7 +93,7 @@ Daily job -> download -> validate -> import in one transaction
 | `homes` | user_id, name, contracted_power_kva, tariff_type, yearly_kwh_peak, yearly_kwh_off_peak |
 | `contracts` | home_id, offer_id (optional), manual prices, started_on |
 | `suppliers` | code, name |
-| `offers` | supplier_id, external_code (unique), name, indexed, new_customers_only, starts_on, ends_on |
+| `offers` | supplier_id, external_code (unique), name, indexed, new_customer_discount, starts_on, ends_on |
 | `offer_prices` | offer_id, contracted_power_kva, tariff_type, power_per_day, energy prices, valid_from, valid_to |
 | `import_runs` | status, checksum, row counts, error, started_at, finished_at |
 | `tax_rules` | kind, value, valid_from, valid_to |
