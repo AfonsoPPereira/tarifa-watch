@@ -13,9 +13,18 @@ module Erse
     TARIFF_TYPES = { "1" => :flat, "2" => :two_period, "3" => :three_period }.freeze
     YES_NO = { "S" => true, "N" => false }.freeze
 
+    # Each discount has a column for all customers and one for new customers.
+    DISCOUNT_COLUMNS = {
+      discount_per_year: [ "ReembFixo (€/ano)", "DescontNovoCliente_c/IVA (€/ano)" ],
+      power_discount: [ "ReembTF_ELE (%)", "Desc. TF_ELE (%) - Novo Cliente" ],
+      energy_discount: [ "ReembTW_ELE (%)", "Desc. TW_ELE (%) - Novo Cliente" ],
+      discount_per_kwh: [ "ReembW_ELE (€/kWh)", "Desc. W_ELE (€/kWh) - Novo Cliente" ]
+    }.freeze
+
     OFFER_COLUMNS = [
       "COM", "COD_Proposta", "NomeProposta", "Segmento", "Fornecimento",
-      "FiltroPrecosIndex_ELE", "FiltroNovosClientes", "Data ini", "Data fim"
+      "FiltroPrecosIndex_ELE", "FiltroNovosClientes", "Data ini", "Data fim",
+      "CustoServicos_c/IVA (€/ano)", *DISCOUNT_COLUMNS.values.flatten
     ].freeze
 
     # The same column means a different period depending on the tariff type.
@@ -75,7 +84,9 @@ module Erse
         indexed: row.code("FiltroPrecosIndex_ELE", YES_NO),
         new_customer_discount: row.code("FiltroNovosClientes", YES_NO),
         starts_on: row.optional_date("Data ini"),
-        ends_on: row.optional_date("Data fim")
+        ends_on: row.optional_date("Data fim"),
+        mandatory_services_per_year: row.decimal_or_zero("CustoServicos_c/IVA (€/ano)"),
+        **DISCOUNT_COLUMNS.transform_values { |columns| columns.sum { |column| row.decimal_or_zero(column) } }
       )
     end
 

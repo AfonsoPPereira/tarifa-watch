@@ -35,7 +35,7 @@ module Erse
       rows = @feed.offers.map do |offer|
         {
           supplier_id: supplier_ids.fetch(offer.supplier_code), external_code: offer.code,
-          **offer.to_h.slice(:name, :indexed, :new_customer_discount, :starts_on, :ends_on)
+          **offer.to_h.except(:code, :supplier_code, :segment, :supply)
         }
       end
       ::Offer.upsert_all(rows, unique_by: :external_code)

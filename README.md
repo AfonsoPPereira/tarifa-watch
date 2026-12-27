@@ -16,7 +16,7 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 | Part | Technology | Status |
 |---|---|---|
 | Web | React, TypeScript, Vite | Scaffolded |
-| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (run by hand, not scheduled yet) |
+| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (run by hand, not scheduled yet), yearly cost calculation checked against the ERSE simulator |
 | Quality | RSpec, GitHub Actions | Set up |
 | Web tests | Vitest | Planned |
 
@@ -30,6 +30,12 @@ docker compose up --build
 
 - Web: http://localhost:5173
 - API health check: http://localhost:3000/health
+
+Load the tax rules. Run this again after pulling changes to `api/db/seeds.rb`:
+
+```bash
+docker compose exec api bin/rails db:seed
+```
 
 Import the current offers from ERSE. This contacts ERSE at most once a day; pass a path to import a zip you already have:
 

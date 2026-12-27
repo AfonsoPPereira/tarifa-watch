@@ -35,7 +35,8 @@ RSpec.describe Erse::Import do
       expect(run).to have_attributes(status: "succeeded", offers_count: 1, prices_count: 3, error: nil)
       expect(Offer.sole).to have_attributes(
         external_code: "ACME_01", name: "Luz Simples", indexed: false, new_customer_discount: false,
-        starts_on: Date.new(2026, 10, 1), ends_on: nil
+        starts_on: Date.new(2026, 10, 1), ends_on: nil,
+        mandatory_services_per_year: BigDecimal("83.88"), power_discount: BigDecimal("0.02")
       )
       expect(Supplier.sole).to have_attributes(code: "ACME", name: "ACME")
     end
@@ -145,6 +146,10 @@ RSpec.describe Erse::Import do
 
     it "rejects power prices out of range" do
       expect_rejection(Erse::ImplausibleError, /power per day of 19.17/, prices: prices.sub("0,1917", "19,17"))
+    end
+
+    it "rejects discounts out of range" do
+      expect_rejection(Erse::ImplausibleError, /ACME_01: power_discount of 2.0/, conditions: conditions.sub(";0,02;", ";2;"))
     end
 
     it "rejects a file with no household offers" do

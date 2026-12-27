@@ -25,6 +25,14 @@ RSpec.describe Erse::Parser do
       )
     end
 
+    it "adds up discounts and reads empty amounts as zero" do
+      expect(offer("ACME_01")).to have_attributes(
+        mandatory_services_per_year: BigDecimal("83.88"), discount_per_year: BigDecimal("30.684"),
+        power_discount: BigDecimal("0.02"), energy_discount: BigDecimal("0.03"), discount_per_kwh: BigDecimal("0.00002")
+      )
+      expect(offer("BRISA_01")).to have_attributes(mandatory_services_per_year: 0, discount_per_year: 0)
+    end
+
     it "accepts an empty start date" do
       expect(offer("BRISA_02")).to have_attributes(supply: :gas, starts_on: nil)
     end

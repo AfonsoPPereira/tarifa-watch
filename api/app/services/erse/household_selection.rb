@@ -7,6 +7,11 @@ module Erse
     # 0.06 to 4.49.
     ENERGY_PER_KWH = BigDecimal("0.02")..BigDecimal("0.80")
     POWER_PER_DAY = BigDecimal("0.01")..BigDecimal("10")
+    # A discount read as 2 instead of 0.02 would make an offer free.
+    DISCOUNTS = {
+      discount_per_year: 0..500, power_discount: 0..BigDecimal("0.5"),
+      energy_discount: 0..BigDecimal("0.5"), discount_per_kwh: 0..BigDecimal("0.1")
+    }.freeze
 
     def self.call(feed) = new(feed).call
 
@@ -17,6 +22,8 @@ module Erse
     def call
       offers = @feed.offers.select { |offer| offer.supply == :electricity && offer.segment != :business }
       raise ImplausibleError, "no household electricity offers" if offers.empty?
+
+      offers.each { |offer| check_discounts(offer) }
 
       codes = offers.to_set(&:code)
       prices = @feed.prices.select { |price| codes.include?(price.offer_code) }
@@ -32,6 +39,13 @@ module Erse
     def check_every_offer_has_prices(codes, prices)
       missing = codes - prices.map(&:offer_code)
       raise ImplausibleError, "offers without prices: #{missing.first(10).join(', ')}" if missing.any?
+    end
+
+    def check_discounts(offer)
+      DISCOUNTS.each do |name, range|
+        value = offer.public_send(name)
+        raise ImplausibleError, "#{offer.code}: #{name} of #{value.to_s('F')} is out of range" unless range.cover?(value)
+      end
     end
 
     def check_price(price)

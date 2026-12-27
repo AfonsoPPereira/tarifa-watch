@@ -24,6 +24,10 @@ module Erse
       BigDecimal(value.tr(",", "."))
     end
 
+    def decimal_or_zero(column)
+      blank?(column) ? BigDecimal(0) : decimal(column)
+    end
+
     def optional_date(column)
       return if blank?(column)
 

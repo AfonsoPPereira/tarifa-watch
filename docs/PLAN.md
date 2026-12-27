@@ -50,7 +50,7 @@ A pure Ruby object with no database access: `Tariffs::YearlyCost.call(profile:, 
 energy  = sum(kWh per period * price per kWh)
 power   = daily power price * 365
 excise  = total kWh * 0.001
-media   = 2.85 * 12                 (audiovisual contribution)
+media   = 2.85 * 12                 (audiovisual contribution, none below 400 kWh per year)
 total   = energy + power + excise + media + mandatory services - discounts + VAT
 ```
 
@@ -67,11 +67,17 @@ Notes:
 
 - Rates live in a dated `tax_rules` table, because they change by law.
 - The 6% power rule applies only to the network access part, so that regulated value has to be stored too.
-- With a two-period tariff, check in the VAT document how the 200 kWh are split between periods.
+- The 200 kWh are split between periods in proportion to their consumption (ERSE VAT document).
+- Excise pays 23%.
+- The simulator leaves out the DGEG fee (about EUR 1 per year, the same for every offer), and so does this app.
+- Fixed discounts and mandatory services include VAT. Percentage discounts do not: 23% is added on power, and the energy VAT mix on energy.
+- `db/seeds.rb` holds the values and their sources. Network access prices change every January.
 - Large families and social tariff users have different rules. Leave them out of the MVP and **say so in the UI**.
 - Use `BigDecimal`, never floats.
 
 **Acceptance test:** choose 6 profiles, run them by hand in the ERSE simulator, save the results as fixtures, and match them to within EUR 1 per year. Document any difference that remains.
+
+**Result, 27 December 2026:** the 6 profiles match for the regulated tariff and for the offers checked in the specs. Remaining difference: the simulator seems to count the discount per kWh twice. Only two Endesa offers are clearly affected, by up to EUR 5 per year. The app counts it once.
 
 ## 4. Architecture
 
@@ -93,7 +99,7 @@ Daily job -> download -> validate -> import in one transaction
 | `homes` | user_id, name, contracted_power_kva, tariff_type, yearly_kwh_peak, yearly_kwh_off_peak |
 | `contracts` | home_id, offer_id (optional), manual prices, started_on |
 | `suppliers` | code, name |
-| `offers` | supplier_id, external_code (unique), name, indexed, new_customer_discount, starts_on, ends_on |
+| `offers` | supplier_id, external_code (unique), name, indexed, new_customer_discount, starts_on, ends_on, mandatory services, discounts |
 | `offer_prices` | offer_id, contracted_power_kva, tariff_type, power_per_day, energy prices, valid_from, valid_to |
 | `import_runs` | status, checksum, row counts, error, started_at, finished_at |
 | `tax_rules` | kind, value, valid_from, valid_to |

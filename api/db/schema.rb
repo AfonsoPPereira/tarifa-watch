@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -56,6 +56,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
     t.date "ends_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "mandatory_services_per_year", default: "0.0", null: false
+    t.decimal "discount_per_year", default: "0.0", null: false
+    t.decimal "power_discount", default: "0.0", null: false
+    t.decimal "energy_discount", default: "0.0", null: false
+    t.decimal "discount_per_kwh", default: "0.0", null: false
     t.index ["external_code"], name: "index_offers_on_external_code", unique: true
     t.index ["supplier_id"], name: "index_offers_on_supplier_id"
   end
@@ -66,6 +71,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_suppliers_on_code", unique: true
+  end
+
+  create_table "tax_rules", force: :cascade do |t|
+    t.string "kind", null: false
+    t.decimal "value", null: false
+    t.date "valid_from", null: false
+    t.date "valid_to", comment: "Exclusive. Null while no change is known"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "valid_from"], name: "index_tax_rules_on_kind_and_valid_from", unique: true
+    t.check_constraint "valid_to > valid_from", name: "tax_rules_valid_period"
   end
 
   add_foreign_key "offer_prices", "offers"
