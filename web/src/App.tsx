@@ -1,122 +1,51 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useMutation } from '@tanstack/react-query'
+import { ApiError, fetchRanking } from './api'
+import { HomeForm } from './HomeForm'
+import { RankingResults } from './RankingResults'
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  // A mutation, because it runs on submit and the same home can be sent again.
+  const ranking = useMutation({ mutationFn: fetchRanking })
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+      <header>
+        <p className="brand">Tarifa Watch</p>
+        <h1>Quanto pagaria pela eletricidade noutro comercializador?</h1>
+        <p>Descreva a sua casa e veja as 5 ofertas com o custo anual mais baixo. Não precisa de conta.</p>
+      </header>
+
+      <main>
+        <HomeForm onSubmit={ranking.mutate} isPending={ranking.isPending} />
+        {ranking.isError && (
+          <p role="alert" className="error">
+            {errorMessage(ranking.error)}
           </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        )}
+        {ranking.isSuccess && <RankingResults ranking={ranking.data} home={ranking.variables} />}
+      </main>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <footer>
+        <h2>O que este cálculo considera</h2>
+        <ul>
+          <li>Só casas em Portugal continental e só eletricidade.</li>
+          <li>Não considera a tarifa social nem o IVA reduzido das famílias numerosas.</li>
+          <li>Mostra no máximo uma oferta por comercializador e deixa de fora as de preço indexado.</li>
+          <li>É uma estimativa. Confirme sempre as condições com o comercializador.</li>
+        </ul>
+        <p>
+          Dados publicados no{' '}
+          <a href="https://simuladorprecos.erse.pt/">simulador de preços da ERSE</a>. Projeto independente, sem
+          ligação à ERSE.
+        </p>
+      </footer>
     </>
   )
 }
 
-export default App
+function errorMessage(error: Error) {
+  const status = error instanceof ApiError ? error.status : undefined
+  if (status === 422) return 'Há valores que não conseguimos usar. Confirme a potência e o consumo.'
+  if (status === 503) return 'Ainda não temos ofertas carregadas. Tente mais tarde.'
+  return 'Não foi possível calcular agora. Verifique a ligação e tente outra vez.'
+}

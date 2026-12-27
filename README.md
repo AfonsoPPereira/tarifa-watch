@@ -1,6 +1,6 @@
 # Tarifa Watch
 
-> **Status: work in progress.** Offers can be imported into the database, but there is no user-facing feature yet.
+> **Status: work in progress.** You can describe a home and see its 5 cheapest offers. Accounts and alerts do not exist yet.
 
 Tarifa Watch will tell households in mainland Portugal **when it is worth switching electricity supplier**, instead of making them check a comparison site.
 
@@ -15,10 +15,10 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 
 | Part | Technology | Status |
 |---|---|---|
-| Web | React, TypeScript, Vite | Scaffolded |
+| Web | React, TypeScript, Vite, TanStack Query | Home form and ranking screen, in European Portuguese |
 | API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (run by hand, not scheduled yet), yearly cost calculation checked against the ERSE simulator, top 5 ranking endpoint |
 | Quality | RSpec, GitHub Actions | Set up |
-| Web tests | Vitest | Planned |
+| Web tests | Vitest | Set up |
 
 ## Run it locally
 
@@ -56,6 +56,13 @@ Run the API checks:
 ```bash
 docker compose exec api bundle exec rspec
 docker compose exec api bin/rubocop
+```
+
+Run the web checks:
+
+```bash
+docker compose exec web npm test
+docker compose exec web npm run lint
 ```
 
 To run the API or the web app outside Docker, start only the database with `docker compose up -d db`, then use `bin/rails server` in `api/` (Ruby 4.0.10) or `npm install && npm run dev` in `web/` (Node.js 26).
