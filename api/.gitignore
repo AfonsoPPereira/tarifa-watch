@@ -1,0 +1,11 @@
+/.bundle
+/vendor/bundle
+/log/*
+!/log/.keep
+/tmp/*
+!/tmp/.keep
+/coverage
+/.env*
+/config/*.key
+/config/credentials/*.key
+/spec/examples.txt

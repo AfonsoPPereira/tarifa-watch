@@ -16,18 +16,29 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 | Part | Technology | Status |
 |---|---|---|
 | Web | React, TypeScript, Vite | Scaffolded |
-| API | Ruby on Rails, PostgreSQL | Next |
-| Quality | RSpec, Vitest, GitHub Actions | Planned |
+| API | Ruby on Rails, PostgreSQL | Scaffolded, health check only |
+| Quality | RSpec, GitHub Actions | Set up |
+| Web tests | Vitest | Planned |
 
 ## Run it locally
 
-Requires Node.js.
+Requires Docker.
 
 ```bash
-cd web
-npm install
-npm run dev
+docker compose up --build
 ```
+
+- Web: http://localhost:5173
+- API health check: http://localhost:3000/health
+
+Run the API checks:
+
+```bash
+docker compose exec api bundle exec rspec
+docker compose exec api bin/rubocop
+```
+
+To run the API or the web app outside Docker, start only the database with `docker compose up -d db`, then use `bin/rails server` in `api/` (Ruby 4.0.10) or `npm install && npm run dev` in `web/` (Node.js 26).
 
 ## Roadmap
 

@@ -1,0 +1,25 @@
+# Development and test use DB_* variables instead of DATABASE_URL, because
+# DATABASE_URL would point the test suite at the development database.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+
+local: &local
+  <<: *default
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV.fetch("DB_USERNAME", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
+
+development:
+  <<: *local
+  database: tarifa_watch_development
+
+test:
+  <<: *local
+  database: tarifa_watch_test
+
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>
