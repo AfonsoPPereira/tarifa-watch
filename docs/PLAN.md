@@ -1,0 +1,158 @@
+# Tarifa Watch: project plan
+
+> Working name. Tells a household in mainland Portugal **when it is worth switching electricity supplier**, instead of making them check a comparison site.
+
+## 1. Scope
+
+**MVP user story:** I describe my home and my current contract. I see the 5 cheapest offers by yearly cost. I get an email when switching would save me more than the amount I chose.
+
+| In the MVP | Later | Out |
+|---|---|---|
+| Home profile (contracted power, yearly kWh, flat or two-period tariff) | Price history charts | Switching supplier on the user's behalf |
+| Current contract (picked from the list or typed in) | Web push notifications | Gas and dual offers |
+| Top 5 with cost breakdown | Several homes per user | Azores and Madeira |
+| Email alert with a savings threshold | Smart-meter file import | Business customers |
+| Daily data import | Indexed offers, three-period tariff, social tariff | |
+
+ERSE's own simulator already compares offers and reads invoices with AI. The difference here is **monitoring over time**: history, alerts, and an explanation of what changed.
+
+## 2. Data source
+
+ERSE, the Portuguese energy regulator, publishes its offers as CSV.
+
+- Simulator and CSV link: https://simuladorprecos.erse.pt/
+- Column descriptions (xlsx): https://www.erse.pt/media/mr4puo2e/metadata.xlsx
+- Simulator manual, June 2026: https://www.erse.pt/media/5cen41xv/manual-simulador_jun26.pdf
+- VAT on electricity bills: https://www.erse.pt/media/tcsfm4n2/ersexplica_iva-fatura_2025.pdf
+
+Format as reported by another open-source project (https://github.com/wondermoney/wondermoney/issues/545). **Check it against a real download in PR 2:**
+
+- The current zip path is the `csvPath` value in `https://simuladorprecos.erse.pt/config/Settings.json`.
+- The zip holds `CondComerciais.csv` (conditions) and `Precos_ELEGN.csv` (prices), linked by `COD_Proposta`.
+- UTF-8 with BOM, `;` separator, decimal comma, backslashes in the zip's internal paths.
+- Offers have start and end dates. An empty end date means open-ended.
+
+**Open question:** no reuse terms were found. Email ERSE before the public launch, credit the source in the UI, and download at most once a day.
+
+## 3. Cost calculation
+
+A pure Ruby object with no database access: `Tariffs::YearlyCost.call(profile:, price:, rules:)`.
+
+```
+energy  = sum(kWh per period * price per kWh)
+power   = daily power price * 365
+excise  = total kWh * 0.001
+media   = 2.85 * 12                 (audiovisual contribution)
+total   = energy + power + excise + media + mandatory services - discounts + VAT
+```
+
+VAT rules from the June 2026 manual:
+
+| Component | VAT |
+|---|---|
+| General rule | 23% |
+| First 200 kWh per 30 days, contracted power up to 6.9 kVA | 6% |
+| Fixed term of the network access tariff, up to 3.45 kVA | 6% |
+| Audiovisual contribution | 6% |
+
+Notes:
+
+- Rates live in a dated `tax_rules` table, because they change by law.
+- The 6% power rule applies only to the network access part, so that regulated value has to be stored too.
+- With a two-period tariff, check in the VAT document how the 200 kWh are split between periods.
+- Large families and social tariff users have different rules. Leave them out of the MVP and **say so in the UI**.
+- Use `BigDecimal`, never floats.
+
+**Acceptance test:** choose 6 profiles, run them by hand in the ERSE simulator, save the results as fixtures, and match them to within EUR 1 per year. Document any difference that remains.
+
+## 4. Architecture
+
+- **API:** Rails (API mode), PostgreSQL, Solid Queue for jobs, RSpec
+- **Web:** React, TypeScript, Vite, TanStack Query, Vitest (Jest-compatible API)
+- **Mobile and desktop:** installable PWA first. Capacitor or Tauri only if a native feature is needed
+- **Delivery:** monorepo (`/api`, `/web`), Docker Compose, GitHub Actions
+
+```
+Daily job -> download -> validate -> import in one transaction
+          -> recalculate homes -> create alerts -> send email
+```
+
+### Data model
+
+| Table | Main columns |
+|---|---|
+| `users` | email, password_digest |
+| `homes` | user_id, name, contracted_power_kva, tariff_type, yearly_kwh_peak, yearly_kwh_off_peak |
+| `contracts` | home_id, offer_id (optional), manual prices, started_on |
+| `suppliers` | code, name |
+| `offers` | supplier_id, external_code (unique), name, indexed, new_customers_only, starts_on, ends_on |
+| `offer_prices` | offer_id, contracted_power_kva, tariff_type, power_per_day, energy prices, valid_from, valid_to |
+| `import_runs` | status, checksum, row counts, error, started_at, finished_at |
+| `tax_rules` | kind, value, valid_from, valid_to |
+| `alert_rules` | home_id, min_yearly_saving, frequency, active |
+| `alerts` | home_id, offer_id, yearly_saving, sent_at |
+
+`offer_prices` is never overwritten. A price change closes the old row and opens a new one, which gives price history for free.
+
+### Endpoints
+
+```
+POST   /session                     DELETE /session
+GET    /homes                       POST   /homes          PATCH /homes/:id
+PUT    /homes/:id/contract
+GET    /homes/:id/ranking           top 5, breakdown, data date
+PUT    /homes/:id/alert_rule
+GET    /offers?power=&tariff_type=
+```
+
+### Decisions worth explaining in the README
+
+1. **Bad files never replace good data.** Missing columns, zero offers or absurd prices fail the run and keep the last valid import.
+2. **Imports are idempotent.** Same checksum, no work.
+3. **No alert spam.** Do not repeat an alert unless the offer changes or the saving grows by a set amount.
+4. **Users see how old the data is.** The ranking always shows the import date.
+
+## 5. Screens
+
+1. **Try it:** home profile form and top 5, without an account
+2. **Offer detail:** cost breakdown and conditions
+3. **My home:** current contract, possible saving, alert settings
+4. **Alerts:** what was sent and why
+5. **Sign up and log in**
+
+## 6. Work plan
+
+One pull request per row. Assumes about one per week with a few hours available, so roughly 3 months to the public launch.
+
+| PR | Content | Done when |
+|---|---|---|
+| 1 | Repo, Docker Compose, CI, health check | CI is green on an empty app |
+| 2 | Download and parse the ERSE file | A small fixture parses, and a broken file fails clearly |
+| 3 | Offers schema and idempotent import | Running it twice changes nothing |
+| 4 | `YearlyCost` and tax rules | The 6 ERSE reference profiles match |
+| 5 | Ranking endpoint | Returns top 5 with a breakdown |
+| 6 | Profile form and ranking screen | Works on a phone without an account |
+| 7 | **First public demo** | URL works, daily import runs |
+| 8 | Accounts, homes, current contract | A user sees only their own homes |
+| 9 | Alert rules and email | Threshold respected, no duplicates |
+| 10 | PWA, accessibility, end-to-end test | Installs on phone and desktop |
+| 11 | README, screenshots, licence, seed data | A stranger can run it in 10 minutes |
+
+**Stop and add it to the CV after PR 11.** Next candidates: price history, web push, smart-meter import.
+
+## 7. Working with Claude Code
+
+Keep this file at `docs/PLAN.md` and start each session with one PR only:
+
+> Read docs/PLAN.md. Implement PR 2 only. Write the specs first, using a small fixture. Do not start PR 3. List any assumption about the ERSE format that the real file contradicts.
+
+Review every diff before you commit. In an interview you will be asked to explain it.
+
+## 8. Before going public
+
+- [ ] No secrets in the Git history (`master.key`, `.env`, SMTP credentials)
+- [ ] Commits use a personal email
+- [ ] ERSE contacted about reuse, source credited
+- [ ] "Estimates only, confirm with the supplier" visible in the UI
+- [ ] Short privacy note and account deletion, since consumption data is personal
+- [ ] Employer's rules on personal projects checked
