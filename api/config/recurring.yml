@@ -1,0 +1,6 @@
+# Erse::Import.daily contacts ERSE at most once a day. The other runs do nothing,
+# but one of them catches up if the app was down in the morning.
+production:
+  import_offers:
+    class: ErseImportJob
+    schedule: "0 9-23 * * * Europe/Lisbon"

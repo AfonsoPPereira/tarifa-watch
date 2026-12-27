@@ -33,6 +33,7 @@ export default function App() {
           <li>Mostra no máximo uma oferta por comercializador e deixa de fora as de preço indexado.</li>
           <li>É uma estimativa. Confirme sempre as condições com o comercializador.</li>
         </ul>
+        <p>Os dados da casa servem só para este cálculo. A aplicação não os guarda.</p>
         <p>
           Dados publicados no{' '}
           <a href="https://simuladorprecos.erse.pt/">simulador de preços da ERSE</a>. Projeto independente, sem

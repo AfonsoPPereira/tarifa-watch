@@ -16,7 +16,7 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 | Part | Technology | Status |
 |---|---|---|
 | Web | React, TypeScript, Vite, TanStack Query | Home form and ranking screen, in European Portuguese |
-| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (run by hand, not scheduled yet), yearly cost calculation checked against the ERSE simulator, top 5 ranking endpoint |
+| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (scheduled daily in production), yearly cost calculation checked against the ERSE simulator, top 5 ranking endpoint |
 | Quality | RSpec, GitHub Actions | Set up |
 | Web tests | Vitest | Set up |
 
@@ -47,8 +47,8 @@ docker compose exec api bin/rails "erse:import[tmp/offers.zip]"
 Get the 5 cheapest offers for a home:
 
 ```bash
-curl "http://localhost:3000/ranking?contracted_power_kva=6.9&tariff_type=flat&yearly_kwh=5000"
-curl "http://localhost:3000/ranking?contracted_power_kva=6.9&tariff_type=two_period&yearly_kwh_peak=3000&yearly_kwh_off_peak=2000"
+curl "http://localhost:3000/api/ranking?contracted_power_kva=6.9&tariff_type=flat&yearly_kwh=5000"
+curl "http://localhost:3000/api/ranking?contracted_power_kva=6.9&tariff_type=two_period&yearly_kwh_peak=3000&yearly_kwh_off_peak=2000"
 ```
 
 Run the API checks:
@@ -66,6 +66,22 @@ docker compose exec web npm run lint
 ```
 
 To run the API or the web app outside Docker, start only the database with `docker compose up -d db`, then use `bin/rails server` in `api/` (Ruby 4.0.10) or `npm install && npm run dev` in `web/` (Node.js 26).
+
+## Production
+
+One container serves the web app and the API, and imports the offers every day. It needs PostgreSQL and two variables:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `SECRET_KEY_BASE` | Output of `openssl rand -hex 64` |
+
+```bash
+docker build -t tarifa-watch .
+docker run -p 3000:3000 -e DATABASE_URL=... -e SECRET_KEY_BASE=... tarifa-watch
+```
+
+It prepares the database when it starts, listens on `PORT` (3000 by default) and expects a proxy that provides HTTPS. The host must keep it running all day: a container that sleeps misses the import.
 
 ## Roadmap
 

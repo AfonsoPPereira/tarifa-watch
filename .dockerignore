@@ -1,0 +1,11 @@
+# For the production image. Secrets and local files stay out.
+.git
+.github
+**/.env*
+**/node_modules
+api/config/*.key
+api/config/credentials/*.key
+api/log/*
+api/tmp/*
+api/spec
+web/dist

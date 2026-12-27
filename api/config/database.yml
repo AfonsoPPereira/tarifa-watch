@@ -23,3 +23,5 @@ test:
 production:
   <<: *default
   url: <%= ENV["DATABASE_URL"] %>
+  # Requests and Solid Queue threads share this pool.
+  max_connections: <%= ENV.fetch("DB_POOL", 12) %>

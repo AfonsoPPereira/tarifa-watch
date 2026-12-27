@@ -118,7 +118,7 @@ Only electricity offers open to households are stored: 288 of the 868 offers on 
 POST   /session                     DELETE /session
 GET    /homes                       POST   /homes          PATCH /homes/:id
 PUT    /homes/:id/contract
-GET    /ranking                     top 5, breakdown, data date (no account)
+GET    /api/ranking                 top 5, breakdown, data date (no account)
 GET    /homes/:id/ranking           the same for a saved home
 PUT    /homes/:id/alert_rule
 GET    /offers?power=&tariff_type=

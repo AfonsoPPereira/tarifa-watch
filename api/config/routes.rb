@@ -5,5 +5,8 @@ Rails.application.routes.draw do
   # Readiness: the app can serve requests, database included.
   get "health" => "health#show"
 
-  get "ranking" => "rankings#show"
+  # The same path in development and production, where Rails also serves the web app.
+  scope "/api" do
+    get "ranking" => "rankings#show"
+  end
 end

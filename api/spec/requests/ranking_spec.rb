@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "GET /ranking", type: :request do
+RSpec.describe "GET /api/ranking", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
   let(:flat_home) { { contracted_power_kva: "6.9", tariff_type: "flat", yearly_kwh: "2000" } }
@@ -27,7 +27,7 @@ RSpec.describe "GET /ranking", type: :request do
   end
 
   def ranking(home = flat_home)
-    get "/ranking", params: home
+    get "/api/ranking", params: home
     response.parsed_body
   end
 

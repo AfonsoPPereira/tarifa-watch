@@ -68,3 +68,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t tarifa-watch .

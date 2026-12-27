@@ -11,10 +11,9 @@ export default defineConfig({
   server: {
     // The browser only talks to this server, so the API needs no CORS rules.
     proxy: {
-      '/api': {
-        target: process.env.API_URL ?? 'http://localhost:3000',
-        rewrite: (path) => path.replace(/^\/api/, ''),
-      },
+      // An object, not a string: a string would send the target as Host, and Rails
+      // rejects hosts other than localhost.
+      '/api': { target: process.env.API_URL ?? 'http://localhost:3000' },
     },
   },
   test: {
