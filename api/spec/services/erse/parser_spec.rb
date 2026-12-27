@@ -33,6 +33,11 @@ RSpec.describe Erse::Parser do
       expect(offer("BRISA_01")).to have_attributes(mandatory_services_per_year: 0, discount_per_year: 0)
     end
 
+    it "reads who can join" do
+      expect(offer("ACME_01")).to have_attributes(restricted: true, restrictions: "Para sócios")
+      expect(offer("BRISA_01")).to have_attributes(restricted: false, restrictions: nil)
+    end
+
     it "accepts an empty start date" do
       expect(offer("BRISA_02")).to have_attributes(supply: :gas, starts_on: nil)
     end

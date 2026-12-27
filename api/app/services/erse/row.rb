@@ -17,6 +17,8 @@ module Erse
       @fields[column].presence&.strip || invalid(column, "text")
     end
 
+    def optional_text(column) = @fields[column]&.strip.presence
+
     def decimal(column)
       value = @fields[column]
       invalid(column, "a decimal number") unless value&.match?(DECIMAL)

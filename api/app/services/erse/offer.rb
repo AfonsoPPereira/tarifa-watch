@@ -4,6 +4,7 @@ module Erse
   # Discounts for new customers are included.
   Offer = Data.define(
     :code, :supplier_code, :name, :segment, :supply, :indexed, :new_customer_discount, :starts_on, :ends_on,
+    :restricted, :restrictions,
     :mandatory_services_per_year, :discount_per_year, :power_discount, :energy_discount, :discount_per_kwh
   )
 end

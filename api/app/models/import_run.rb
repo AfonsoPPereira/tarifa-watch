@@ -12,6 +12,11 @@ class ImportRun < ApplicationRecord
     succeeded.order(:finished_at, :id).last&.checksum
   end
 
+  # When the stored offers were last known to match ERSE's.
+  def self.data_date
+    where(status: [ :succeeded, :unchanged ]).maximum(:finished_at)&.to_date
+  end
+
   def finish!(status, **attributes)
     update!(status:, finished_at: Time.current, **attributes)
   end

@@ -4,4 +4,6 @@ Rails.application.routes.draw do
 
   # Readiness: the app can serve requests, database included.
   get "health" => "health#show"
+
+  get "ranking" => "rankings#show"
 end

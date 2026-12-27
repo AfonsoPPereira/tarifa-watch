@@ -118,10 +118,13 @@ Only electricity offers open to households are stored: 288 of the 868 offers on 
 POST   /session                     DELETE /session
 GET    /homes                       POST   /homes          PATCH /homes/:id
 PUT    /homes/:id/contract
-GET    /homes/:id/ranking           top 5, breakdown, data date
+GET    /ranking                     top 5, breakdown, data date (no account)
+GET    /homes/:id/ranking           the same for a saved home
 PUT    /homes/:id/alert_rule
 GET    /offers?power=&tariff_type=
 ```
+
+The ranking keeps the best offer of each supplier, leaves out indexed offers, and compares flat and two-period prices for two-period homes. It includes discounts for new customers and offers with joining restrictions, and flags both.
 
 ### Decisions worth explaining in the README
 

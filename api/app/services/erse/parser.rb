@@ -24,6 +24,7 @@ module Erse
     OFFER_COLUMNS = [
       "COM", "COD_Proposta", "NomeProposta", "Segmento", "Fornecimento",
       "FiltroPrecosIndex_ELE", "FiltroNovosClientes", "Data ini", "Data fim",
+      "FiltroRestrições", "TxTRestricoesAdic",
       "CustoServicos_c/IVA (€/ano)", *DISCOUNT_COLUMNS.values.flatten
     ].freeze
 
@@ -85,6 +86,8 @@ module Erse
         new_customer_discount: row.code("FiltroNovosClientes", YES_NO),
         starts_on: row.optional_date("Data ini"),
         ends_on: row.optional_date("Data fim"),
+        restricted: row.code("FiltroRestrições", YES_NO),
+        restrictions: row.optional_text("TxTRestricoesAdic"),
         mandatory_services_per_year: row.decimal_or_zero("CustoServicos_c/IVA (€/ano)"),
         **DISCOUNT_COLUMNS.transform_values { |columns| columns.sum { |column| row.decimal_or_zero(column) } }
       )

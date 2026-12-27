@@ -16,7 +16,7 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 | Part | Technology | Status |
 |---|---|---|
 | Web | React, TypeScript, Vite | Scaffolded |
-| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (run by hand, not scheduled yet), yearly cost calculation checked against the ERSE simulator |
+| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (run by hand, not scheduled yet), yearly cost calculation checked against the ERSE simulator, top 5 ranking endpoint |
 | Quality | RSpec, GitHub Actions | Set up |
 | Web tests | Vitest | Planned |
 
@@ -42,6 +42,13 @@ Import the current offers from ERSE. This contacts ERSE at most once a day; pass
 ```bash
 docker compose exec api bin/rails erse:import
 docker compose exec api bin/rails "erse:import[tmp/offers.zip]"
+```
+
+Get the 5 cheapest offers for a home:
+
+```bash
+curl "http://localhost:3000/ranking?contracted_power_kva=6.9&tariff_type=flat&yearly_kwh=5000"
+curl "http://localhost:3000/ranking?contracted_power_kva=6.9&tariff_type=two_period&yearly_kwh_peak=3000&yearly_kwh_off_peak=2000"
 ```
 
 Run the API checks:

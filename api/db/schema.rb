@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -61,6 +61,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_140000) do
     t.decimal "power_discount", default: "0.0", null: false
     t.decimal "energy_discount", default: "0.0", null: false
     t.decimal "discount_per_kwh", default: "0.0", null: false
+    t.boolean "restricted", default: false, null: false
+    t.text "restrictions", comment: "Who can join, in the supplier's words. Can be null when restricted"
     t.index ["external_code"], name: "index_offers_on_external_code", unique: true
     t.index ["supplier_id"], name: "index_offers_on_supplier_id"
   end
