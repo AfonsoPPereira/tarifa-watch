@@ -102,6 +102,10 @@ Daily job -> download -> validate -> import in one transaction
 
 `offer_prices` is never overwritten. A price change closes the old row and opens a new one, which gives price history for free.
 
+`valid_to` is exclusive, and null while the price is current. Offers that leave the file are kept without current prices.
+
+Only electricity offers open to households are stored: 288 of the 868 offers on 27 December 2026. Gas, dual and business-only offers are left out.
+
 ### Endpoints
 
 ```

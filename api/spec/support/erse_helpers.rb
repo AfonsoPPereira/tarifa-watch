@@ -9,7 +9,8 @@ module ErseHelpers
 
     Zip::OutputStream.write_buffer do |zip|
       entries.each do |name, content|
-        zip.put_next_entry(name)
+        # A fixed time, so that the same content always gives the same bytes.
+        zip.put_next_entry(Zip::Entry.new(nil, name, time: Zip::DOSTime.utc(2026, 12, 27)))
         zip.write(content)
       end
     end.string

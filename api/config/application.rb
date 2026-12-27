@@ -40,5 +40,8 @@ module TarifaWatch
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Offers and prices change on Portuguese calendar days.
+    config.time_zone = "Lisbon"
   end
 end

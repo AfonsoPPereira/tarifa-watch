@@ -1,6 +1,6 @@
 # Tarifa Watch
 
-> **Status: work in progress.** The project is at the setup stage. No features are available yet.
+> **Status: work in progress.** Offers can be imported into the database, but there is no user-facing feature yet.
 
 Tarifa Watch will tell households in mainland Portugal **when it is worth switching electricity supplier**, instead of making them check a comparison site.
 
@@ -16,7 +16,7 @@ Tarifa Watch will tell households in mainland Portugal **when it is worth switch
 | Part | Technology | Status |
 |---|---|---|
 | Web | React, TypeScript, Vite | Scaffolded |
-| API | Ruby on Rails, PostgreSQL | Health check, ERSE file download and parsing (not scheduled or stored yet) |
+| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (run by hand, not scheduled yet) |
 | Quality | RSpec, GitHub Actions | Set up |
 | Web tests | Vitest | Planned |
 
@@ -30,6 +30,13 @@ docker compose up --build
 
 - Web: http://localhost:5173
 - API health check: http://localhost:3000/health
+
+Import the current offers from ERSE. This contacts ERSE at most once a day; pass a path to import a zip you already have:
+
+```bash
+docker compose exec api bin/rails erse:import
+docker compose exec api bin/rails "erse:import[tmp/offers.zip]"
+```
 
 Run the API checks:
 
