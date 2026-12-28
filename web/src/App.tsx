@@ -6,12 +6,17 @@ import { ErrorMessage } from './ErrorMessage'
 import { HomeForm } from './HomeForm'
 import { MyHome } from './MyHome'
 import { RankingResults } from './RankingResults'
+import { useFocusOnChange } from './useFocusOnChange'
 
 export default function App() {
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const queryClient = useQueryClient()
   // If this fails, the public page still works.
-  const email = useQuery({ queryKey: ['session'], queryFn: fetchSession, staleTime: Infinity }).data?.email
+  const session = useQuery({ queryKey: ['session'], queryFn: fetchSession, staleTime: Infinity })
+  const email = session.data?.email
+  const title = useFocusOnChange<HTMLHeadingElement>(
+    session.isPending ? undefined : email ? 'home' : isLoggingIn ? 'login' : 'public',
+  )
   // A mutation, because it runs on submit and the same home can be sent again.
   const ranking = useMutation({ mutationFn: fetchRanking })
   const leave = useMutation({
@@ -30,13 +35,14 @@ export default function App() {
       <header>
         <div className="top">
           <p className="brand">Tarifa Watch</p>
+          {/* Keys, or React would turn one button into the other and keep its focus. */}
           {email ? (
-            <button type="button" className="link" disabled={leave.isPending} onClick={() => leave.mutate()}>
+            <button key="leave" type="button" className="link" disabled={leave.isPending} onClick={() => leave.mutate()}>
               Sair
             </button>
           ) : (
             !isLoggingIn && (
-              <button type="button" className="link" onClick={() => setIsLoggingIn(true)}>
+              <button key="enter" type="button" className="link" onClick={() => setIsLoggingIn(true)}>
                 Entrar
               </button>
             )
@@ -45,12 +51,12 @@ export default function App() {
         <ErrorMessage error={leave.error} />
         {email ? (
           <>
-            <h1>A minha casa</h1>
+            <h1 ref={title} tabIndex={-1}>A minha casa</h1>
             <p className="summary">{email}</p>
           </>
         ) : (
           <>
-            <h1>Quanto pagaria pela eletricidade noutro comercializador?</h1>
+            <h1 ref={title} tabIndex={-1}>Quanto pagaria pela eletricidade noutro comercializador?</h1>
             <p>
               Descreva a sua casa e veja as 5 ofertas com o custo anual mais baixo. Só precisa de conta para guardar a
               casa e comparar com o seu contrato.

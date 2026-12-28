@@ -17,6 +17,8 @@ export default defineConfig({
     },
   },
   test: {
+    // The end-to-end tests in e2e/ run with Playwright.
+    dir: './src',
     environment: 'jsdom',
     setupFiles: './src/test-setup.ts',
   },

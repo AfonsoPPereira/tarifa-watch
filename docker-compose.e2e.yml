@@ -1,0 +1,41 @@
+# The production image with throwaway data, for the end-to-end tests. Start it with
+# `npm run e2e` in web/. It runs beside the development containers.
+name: tarifa-watch-e2e
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    tmpfs: /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h localhost"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8125:8025"
+
+  app:
+    image: tarifa-watch
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db/tarifa_watch_e2e
+      SECRET_KEY_BASE: only-for-end-to-end-tests
+      SMTP_ADDRESS: mail
+      # Tests never download from ERSE.
+      SOLID_QUEUE_SKIP_RECURRING: "true"
+    ports:
+      - "127.0.0.1:3100:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
+      interval: 1s
+      timeout: 3s
+      retries: 60

@@ -28,7 +28,7 @@ export function AuthForm({ onCancel }: { onCancel: () => void }) {
       <h2>{isNew ? 'Criar conta' : 'Entrar'}</h2>
       <div className="field">
         <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="username" maxLength={255} required />
+        <input id="email" name="email" type="email" autoComplete="username" maxLength={255} autoFocus required />
       </div>
       <div className="field">
         <label htmlFor="password">Palavra-passe</label>

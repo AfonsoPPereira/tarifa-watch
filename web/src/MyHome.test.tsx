@@ -257,3 +257,30 @@ it('lists the alerts sent, and asks for a contract before offering more', async 
   expect(screen.getByText(/Indique primeiro o contrato atual/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Guardar avisos' })).not.toBeInTheDocument()
 })
+
+it('keeps keyboard focus when a part of the page is replaced', async () => {
+  account({ saved: { ...home, contract } })
+  const user = renderApp()
+
+  await user.click(await screen.findByRole('button', { name: 'Alterar casa' }))
+  expect(screen.getByRole('heading', { name: 'Alterar casa' })).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(screen.getByRole('heading', { name: 'Casa' })).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Remover contrato' }))
+  await screen.findByRole('button', { name: 'Guardar contrato' })
+  expect(screen.getByRole('heading', { name: 'Contrato atual' })).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Sair' }))
+  expect(await screen.findByRole('heading', { level: 1, name: /^Quanto pagaria/ })).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: 'Entrar' }))
+  expect(screen.getByLabelText('Email')).toHaveFocus()
+})
+
+it('does not take focus when the page loads', async () => {
+  account({ saved: { ...home, contract } })
+  renderApp()
+
+  await screen.findByText(/^Poupa /)
+  expect(document.body).toHaveFocus()
+})

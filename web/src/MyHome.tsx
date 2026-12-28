@@ -17,6 +17,7 @@ import { ErrorMessage } from './ErrorMessage'
 import { describeHome, formatEuros } from './format'
 import { HomeForm } from './HomeForm'
 import { RankingResults } from './RankingResults'
+import { useFocusOnChange } from './useFocusOnChange'
 
 // The API allows several homes. This page shows the first one.
 export function MyHome({ triedHome }: { triedHome?: Home }) {
@@ -32,12 +33,18 @@ export function MyHome({ triedHome }: { triedHome?: Home }) {
     },
   })
 
+  const isForm = !home || isEditing
+  const title = useFocusOnChange<HTMLHeadingElement>(homes.isSuccess ? (isForm ? 'form' : 'summary') : undefined)
+
   if (homes.isPending) return <p>A carregar…</p>
   if (homes.isError) return <ErrorMessage error={homes.error} />
 
-  if (!home || isEditing) {
+  if (isForm) {
     return (
       <>
+        <h2 ref={title} tabIndex={-1}>
+          {home ? 'Alterar casa' : 'Dados da casa'}
+        </h2>
         {home?.contract && (
           <p className="notice">Se mudar a potência ou a tarifa, terá de indicar outra vez o contrato atual.</p>
         )}
@@ -60,7 +67,9 @@ export function MyHome({ triedHome }: { triedHome?: Home }) {
   return (
     <>
       <section className="panel">
-        <h2>Casa</h2>
+        <h2 ref={title} tabIndex={-1}>
+          Casa
+        </h2>
         <p>{describeHome(home)}</p>
         <button type="button" className="link" onClick={() => setIsEditing(true)}>
           Alterar casa
@@ -97,9 +106,13 @@ function CurrentContract({ home, cost }: { home: SavedHome; cost?: YearlyCost | 
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes'] }),
   })
 
+  const title = useFocusOnChange<HTMLHeadingElement>(home.contract && !isEditing ? 'summary' : 'form')
+
   return (
     <section className="panel">
-      <h2>Contrato atual</h2>
+      <h2 ref={title} tabIndex={-1}>
+        Contrato atual
+      </h2>
       {home.contract && !isEditing ? (
         <>
           <p>{describeContract(home.contract)}</p>

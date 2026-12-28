@@ -72,6 +72,15 @@ docker compose exec web npm test
 docker compose exec web npm run lint
 ```
 
+Run the end-to-end tests. They build the production image, start it on port 3100 with throwaway data and test it in Chromium, from an anonymous ranking to the alert email. They need Node.js 26 on your computer:
+
+```bash
+cd web
+npm install
+npx playwright install chromium # once
+npm run e2e
+```
+
 To run the API or the web app outside Docker, start only the database with `docker compose up -d db`, then use `bin/rails server` in `api/` (Ruby 4.0.10) or `npm install && npm run dev` in `web/` (Node.js 26).
 
 ## Production
@@ -98,6 +107,10 @@ docker run -p 3000:3000 -e DATABASE_URL=... -e SECRET_KEY_BASE=... tarifa-watch
 ```
 
 It prepares the database when it starts, listens on `PORT` (3000 by default) and expects a proxy that provides HTTPS. The host must keep it running all day: a container that sleeps misses the import.
+
+### Install as an app
+
+Once the app has an HTTPS address, Chrome and Edge offer to install it on phones and computers. In Safari, use "Add to Home Screen" or "Add to Dock". On your own computer, http://localhost:5173 can be installed too. The app needs an internet connection.
 
 ## Roadmap
 

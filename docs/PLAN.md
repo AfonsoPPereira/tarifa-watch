@@ -83,7 +83,7 @@ Notes:
 
 - **API:** Rails (API mode), PostgreSQL, Solid Queue for jobs, RSpec
 - **Web:** React, TypeScript, Vite, TanStack Query, Vitest (Jest-compatible API)
-- **Mobile and desktop:** installable PWA first. Capacitor or Tauri only if a native feature is needed
+- **Mobile and desktop:** installable PWA first, without a service worker: browsers no longer need one to install an app, and every screen needs current prices. Offline use or web push would need one. Capacitor or Tauri only if a native feature is needed
 - **Delivery:** monorepo (`/api`, `/web`), Docker Compose, GitHub Actions
 
 ```
