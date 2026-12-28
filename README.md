@@ -1,62 +1,92 @@
 # Tarifa Watch
 
-> **Status: work in progress.** You can see the 5 cheapest offers for a home, create an account, compare them with your current contract, and get an email when switching saves at least the amount you choose.
+[![CI](https://github.com/AfonsoPPereira/tarifa-watch/actions/workflows/ci.yml/badge.svg)](https://github.com/AfonsoPPereira/tarifa-watch/actions/workflows/ci.yml)
 
-Tarifa Watch will tell households in mainland Portugal **when it is worth switching electricity supplier**, instead of making them check a comparison site.
+Tells households in mainland Portugal **when it is worth switching electricity supplier**. Comparison sites answer the question on the day you ask. Tarifa Watch checks the published offers every day and emails you when switching saves at least the amount you choose.
 
-## Planned for the first version
-
-- Home profile: contracted power, yearly consumption, tariff type
-- The 5 cheapest offers by estimated yearly cost, with a breakdown
-- Email alert when switching would save more than an amount you choose
-- Daily import of the offers published by ERSE, the Portuguese energy regulator
-
-## Stack
-
-| Part | Technology | Status |
+| The 5 cheapest offers | Your contract and alerts | The email |
 |---|---|---|
-| Web | React, TypeScript, Vite, TanStack Query | Home form, ranking, accounts, current contract and alert settings, in European Portuguese |
-| API | Ruby on Rails, PostgreSQL | Health check, ERSE offers import (scheduled daily in production), yearly cost calculation checked against the ERSE simulator, top 5 ranking, accounts, homes and contracts, savings alerts by email |
-| Quality | RSpec, GitHub Actions | Set up |
-| Web tests | Vitest | Set up |
+| ![Ranking of offers by yearly cost](docs/images/ranking.png) | ![Current contract and alert settings](docs/images/home.png) | ![Email that announces a saving](docs/images/email.png) |
 
-## Run it locally
+The screenshots show invented offers. The interface is in European Portuguese.
 
-Requires Docker.
+## What it does
 
-```bash
-docker compose up --build
-```
+- Ranks offers by estimated yearly cost, with taxes and a breakdown, without an account
+- Compares them with your current contract, picked from the list or typed from the invoice
+- Emails you when an offer saves enough, and does not repeat itself
+- Imports the offers that ERSE, the Portuguese energy regulator, publishes every day
+- Installs on phones and computers
 
-- Web: http://localhost:5173
-- API health check: http://localhost:3000/health
-- Emails: http://localhost:8025. Nothing leaves your computer: [Mailpit](https://mailpit.axllent.org) catches every email
+Not included: gas, solar panels, businesses, three-period tariffs and the islands.
 
-Load the tax rules. Run this again after pulling changes to `api/db/seeds.rb`:
+## Try it
 
-```bash
-docker compose exec api bin/rails db:seed
-```
-
-Import the current offers from ERSE. This contacts ERSE at most once a day; pass a path to import a zip you already have:
+You need Docker, and ports 1025, 3000, 5173, 5432 and 8025 free.
 
 ```bash
-docker compose exec api bin/rails erse:import
-docker compose exec api bin/rails "erse:import[tmp/offers.zip]"
+git clone https://github.com/AfonsoPPereira/tarifa-watch.git
+cd tarifa-watch
+docker compose up --build --detach --wait
+docker compose exec api bin/rails demo:load
 ```
 
-Send the savings alerts that are due. In production this happens after the daily import:
+Open http://localhost:5173. The page can take a minute to answer the first time, while npm installs its packages. Try it without an account, or log in as `demo@example.com` with the password `tarifa-watch-demo`.
+
+The demo account has a contract and an alert that is due. Send it, then read it at http://localhost:8025, where [Mailpit](https://mailpit.axllent.org) catches every email:
 
 ```bash
 docker compose exec api bin/rails alerts:send
 ```
 
-Get the 5 cheapest offers for a home:
+`demo:load` only fills an empty database. To start again, `docker compose down --volumes` deletes all local data.
+
+### Use the real offers
 
 ```bash
-curl "http://localhost:3000/api/ranking?contracted_power_kva=6.9&tariff_type=flat&yearly_kwh=5000"
-curl "http://localhost:3000/api/ranking?contracted_power_kva=6.9&tariff_type=two_period&yearly_kwh_peak=3000&yearly_kwh_off_peak=2000"
+docker compose exec api bin/rails erse:import
 ```
+
+This downloads the current file from ERSE, at most once a day, and withdraws the invented offers. To import a zip that you already have, copy it to `api/tmp/` and pass its path: `bin/rails "erse:import[tmp/offers.zip]"`.
+
+## How it works
+
+```mermaid
+flowchart LR
+  ERSE[ERSE file] -->|daily job| Import[Check and import]
+  Import --> DB[(PostgreSQL)]
+  DB --> Cost[Yearly cost and ranking]
+  Cost --> API[Rails API]
+  API --> Web[React app]
+  Cost -->|one job per home| Email[Alert email]
+```
+
+| Part | Technology |
+|---|---|
+| API and jobs | Ruby on Rails, PostgreSQL, Solid Queue |
+| Web | React, TypeScript, Vite, TanStack Query |
+| Tests | RSpec, Vitest, Playwright with axe |
+| Delivery | Docker, GitHub Actions |
+
+### Decisions
+
+- **Bad files never replace good data.** Missing columns, no offers or absurd prices fail the import, and the last valid one stays. Each import is one transaction.
+- **Imports are idempotent.** The same file changes nothing. A price change closes the old row and opens a new one, so the price history is kept.
+- **Costs are checked against the regulator.** Six home profiles were run by hand in ERSE's simulator and saved as test fixtures. The regulated tariff and the offers checked match to within EUR 1 per year. One difference is known: the simulator seems to count a per-kWh discount twice, which affects two offers by up to EUR 5 per year.
+- **Money is never a float.** Prices are decimals in the database and in Ruby, and strings in JSON. Tax rates are records with dates, because they change.
+- **No alert spam.** An offer is announced again only when it saves at least EUR 10 more than last time, or after the contract changes. An alert is recorded only if the mail server accepts the email.
+- **One container in production.** Rails serves the web app and runs the jobs, and PostgreSQL holds the queue. There is no Redis, no CORS and no second service to deploy.
+- **Sessions are cookies, not tokens in the browser's storage.** They are signed, `HttpOnly` and `SameSite=Strict`, and stored in the database so that logging out ends them.
+
+[docs/PLAN.md](docs/PLAN.md) has the data model, the format of the ERSE file and the full reasoning.
+
+### Known limits
+
+- Email addresses are not confirmed, and accounts cannot be deleted from the interface.
+- Indexed offers are left out of the ranking, because their price changes with the market.
+- The alert email has not been tested with a real mail provider, nor the installed app on a physical phone.
+
+## Development
 
 Run the API checks:
 
@@ -112,17 +142,8 @@ It prepares the database when it starts, listens on `PORT` (3000 by default) and
 
 Once the app has an HTTPS address, Chrome and Edge offer to install it on phones and computers. In Safari, use "Add to Home Screen" or "Add to Dock". On your own computer, http://localhost:5173 can be installed too. The app needs an internet connection.
 
-## Roadmap
+## Data and licence
 
-1. Project foundation: Rails API, Docker Compose, CI
-2. ERSE data import
-3. Yearly cost calculation, checked against the ERSE simulator
-4. Ranking screen and first public demo
-5. Accounts, alerts and email
-6. Installable app (PWA)
+Offers come from [ERSE's price simulator](https://simuladorprecos.erse.pt/). Results are estimates: always confirm the conditions with the supplier. This project is not affiliated with ERSE.
 
-The full plan is in [docs/PLAN.md](docs/PLAN.md).
-
-## Data
-
-Offers come from [ERSE's price simulator](https://simuladorprecos.erse.pt/). Results will be estimates: always confirm the conditions with the supplier. This project is not affiliated with ERSE.
+The code is available under the [MIT licence](LICENSE). It does not cover ERSE's data.
