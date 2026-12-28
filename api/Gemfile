@@ -43,5 +43,5 @@ end
 
 group :test do
   # Blocks real HTTP calls, so specs can never reach ERSE
-  gem "webmock", "~> 3.0"
+  gem "webmock", "~> 6.0"
 end
