@@ -172,15 +172,7 @@ One pull request per row. Assumes about one per week with a few hours available,
 
 **Stop and add it to the CV after PR 11.** Next candidates: price history, web push, smart-meter import.
 
-## 7. Working with Claude Code
-
-Keep this file at `docs/PLAN.md` and start each session with one PR only:
-
-> Read docs/PLAN.md. Implement PR 2 only. Write the specs first, using a small fixture. Do not start PR 3. List any assumption about the ERSE format that the real file contradicts.
-
-Review every diff before you commit. In an interview you will be asked to explain it.
-
-## 8. Before going public
+## 7. Before going public
 
 - [ ] No secrets in the Git history (`master.key`, `.env`, SMTP credentials)
 - [ ] Commits use a personal email
